@@ -22,11 +22,11 @@ if [[ -n $repository ]]; then
   mounts=(--mount "type=bind,src=$repository,dst=/repository,readonly")
 else
   [[ $repository_url == https://* && $fingerprint =~ ^[A-Fa-f0-9]{40}$ ]]
+  mounts=(--mount "type=bind,src=$HERE/../deb/verify-keyring.sh,dst=/verify-keyring.sh,readonly")
 fi
 docker run --rm --platform linux/amd64 \
   "${mounts[@]}" \
   --env "CHIMERA_APT_URL=$repository_url" --env "CHIMERA_APT_KEY=$fingerprint" \
   --env "CHIMERA_EXPECTED_VERSION=$expected_version" \
-  --mount "type=bind,src=$HERE/setup-repository.sh,dst=/setup-repository.sh,readonly" \
   --mount "type=bind,src=$HERE/test-install-inside.sh,dst=/test-install.sh,readonly" \
   "debian:$suite" bash /test-install.sh

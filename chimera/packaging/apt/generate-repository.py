@@ -255,6 +255,15 @@ def add_set(stage, metadata, suite, source_ref, directory):
                      "packages": records})
 
 
+def sign_file(path, signature, key, keyring, scratch, *, clearsign=False):
+    options = ["--clearsign"] if clearsign else ["--no-armor", "--detach-sign"]
+    run(["gpg", "--no-options", "--batch", "--no-tty", "--yes", "--local-user", key,
+         "--digest-algo", "SHA256", *options, "--output", signature, path])
+    # Verify with the same exported public key that is shipped to clients.
+    files = [signature] if clearsign else [signature, path]
+    run(["gpgv", "--homedir", scratch, "--keyring", keyring, *files])
+
+
 def sign_suite(stage, suite, metadata, key, timestamp, scratch):
     directory = stage / "dists" / suite
     indices = directory / "main/binary-amd64"
@@ -274,17 +283,10 @@ def sign_suite(stage, suite, metadata, key, timestamp, scratch):
     for name in ("chimeradb.json", "main/binary-amd64/Packages", "main/binary-amd64/Packages.gz"):
         data = regular(directory / name)
         release += f" {sha256(data)} {len(data):16d} {name}\n"
-    write(directory / "Release", release.encode())
-    common = ["gpg", "--no-options", "--batch", "--no-tty", "--yes", "--local-user", key,
-              "--digest-algo", "SHA256"]
-    run([*common, "--clearsign", "--output", directory / "InRelease", directory / "Release"])
-    run([*common, "--no-armor", "--detach-sign", "--output", directory / "Release.gpg", directory / "Release"])
-    # Signing success alone is insufficient: verify the exact public key users
-    # will receive can authenticate both published signatures.
-    run(["gpgv", "--homedir", scratch, "--keyring", stage / KEYRING,
-         directory / "InRelease"])
-    run(["gpgv", "--homedir", scratch, "--keyring", stage / KEYRING,
-         directory / "Release.gpg", directory / "Release"])
+    release_path = directory / "Release"
+    write(release_path, release.encode())
+    sign_file(release_path, directory / "InRelease", key, stage / KEYRING, scratch, clearsign=True)
+    sign_file(release_path, directory / "Release.gpg", key, stage / KEYRING, scratch)
 
 
 def main():
@@ -367,6 +369,9 @@ def main():
                 fail("--timestamp cannot be negative")
             for suite, metadata in sorted(suites.items()):
                 sign_suite(stage, suite, metadata, args.signing_key, timestamp, scratch)
+            helper = stage / "setup-repository.sh"
+            write(helper, regular(HERE / helper.name))
+            sign_file(helper, stage / "setup-repository.sh.sig", args.signing_key, stage / KEYRING, scratch)
             write(stage / ".nojekyll", b"")
             # Publishing must not inherit a maintainer's restrictive umask or
             # GPG's signature-file mode: web servers and APT need public read

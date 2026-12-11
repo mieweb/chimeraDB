@@ -65,10 +65,9 @@ class RepositoryTests(unittest.TestCase):
         cls.workspace.cleanup()
 
     def setUp(self):
-        self.case = Path(tempfile.mkdtemp(dir=self.root))
-
-    def tearDown(self):
-        shutil.rmtree(self.case)
+        workspace = tempfile.TemporaryDirectory(dir=self.root)
+        self.addCleanup(workspace.cleanup)
+        self.case = Path(workspace.name)
 
     @classmethod
     def make_set(cls, directory, suite, version="0.1.0-1", payload="original", wrong_server=False,
@@ -160,6 +159,12 @@ class RepositoryTests(unittest.TestCase):
             self.assertEqual(metadata["package_sets"][0]["source_ref"], SOURCE_REF)
             for path in (distribution / "main/binary-amd64/by-hash/SHA256").iterdir():
                 self.assertEqual(path.name, digest(path))
+
+    def test_setup_helper_matches_source_and_has_a_detached_signature(self):
+        helper = self.repository / "setup-repository.sh"
+        self.assertEqual(helper.read_bytes(), (HERE / helper.name).read_bytes())
+        run(["gpgv", "--homedir", self.case, "--keyring", self.repository / KEYRING,
+             self.repository / "setup-repository.sh.sig", helper])
 
     def test_apt_update_accepts_repository_and_selects_each_suite(self):
         # Exercise actual APT signature/index parsing entirely in disposable

@@ -9,7 +9,20 @@ chmod 755 /usr/sbin/policy-rc.d
 apt-get update
 apt-get install -y --no-install-recommends ca-certificates curl gnupg
 if [[ -n ${CHIMERA_APT_URL:-} ]]; then
-  bash /setup-repository.sh --repository-url "$CHIMERA_APT_URL" --key-fingerprint "$CHIMERA_APT_KEY"
+  (
+    work=$(mktemp -d)
+    trap 'rm -rf -- "$work"' EXIT
+    base_url=${CHIMERA_APT_URL%/}
+    for file in chimeradb-archive-keyring.gpg setup-repository.sh setup-repository.sh.sig; do
+      curl --fail --silent --show-error --location --retry 3 \
+        --proto '=https' --proto-redir '=https' --tlsv1.2 \
+        --output "$work/$file" "$base_url/$file"
+    done
+    keyring="$work/chimeradb-archive-keyring.gpg"
+    bash /verify-keyring.sh "$keyring" "${CHIMERA_APT_KEY^^}"
+    gpgv --homedir "$work" --keyring "$keyring" "$work/setup-repository.sh.sig" "$work/setup-repository.sh"
+    bash "$work/setup-repository.sh" --repository-url "$base_url" --key-fingerprint "$CHIMERA_APT_KEY"
+  )
 else
 install -d -m 755 /etc/apt/keyrings
 install -m 644 /repository/chimeradb-archive-keyring.gpg /etc/apt/keyrings/chimeradb.gpg

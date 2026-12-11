@@ -159,7 +159,7 @@ jobs:
             mkdir "$RUNNER_TEMP/previous"
             printf 'HAS_PREVIOUS_REPOSITORY=false\n' >> "$GITHUB_ENV"
           fi
-      - name: generate signed distribution indexes
+      - name: generate signed distribution indexes and setup helper
         env:
           SIGNING_FINGERPRINT: ${{ vars.APT_SIGNING_FINGERPRINT }}
           SOURCE_COMMIT: ${{ needs.prepare.outputs.source_commit }}
@@ -174,7 +174,6 @@ jobs:
             --package-set "trixie=$RUNNER_TEMP/packages/apt-trixie" \
             --source-ref "$SOURCE_COMMIT" --signing-key "$SIGNING_FINGERPRINT" \
             --output "$RUNNER_TEMP/site/apt" "${previous[@]}"
-          cp chimera/packaging/apt/setup-repository.sh "$RUNNER_TEMP/site/apt/"
           touch "$RUNNER_TEMP/site/.nojekyll"
       - name: install using the signed APT repository
         env:

@@ -21,26 +21,46 @@ changing APT configuration.
 
 ## Install after publication
 
-Install the bootstrap dependencies from Debian, download the repository helper,
-and run it with the **published full signing-key fingerprint**:
+Use the install instructions and full 40-character archive-key fingerprint from
+the project's trusted release announcement, obtained independently of the APT
+site. Replace `PUBLISHED_FINGERPRINT` below. For a custom Pages domain, set
+`repository_url` to the HTTPS URL listed in that announcement.
 
-```sh
-sudo apt-get update
-sudo apt-get install -y ca-certificates curl gnupg
-curl --fail --location --output /tmp/chimeradb-setup.sh \
-  https://mieweb.github.io/chimeraDB/apt/setup-repository.sh
-# Replace PUBLISHED_FINGERPRINT with the actual fingerprint from this repository.
-sudo bash /tmp/chimeradb-setup.sh --key-fingerprint PUBLISHED_FINGERPRINT
-sudo apt-get install chimeradb
-sudo systemctl restart mariadb
-sudo chimeradb setup
-sudo chimeradb status
+Run this block in Bash. It verifies the helper as your current user before
+asking `sudo` to run it.
+
+```bash
+(
+  set -euo pipefail
+  fingerprint='PUBLISHED_FINGERPRINT'
+  repository_url='https://mieweb.github.io/chimeraDB/apt'
+  [[ $fingerprint =~ ^[0-9A-Fa-f]{40}$ ]] || { echo 'Set the release fingerprint first.' >&2; exit 1; }
+
+  sudo apt-get update
+  sudo apt-get install -y ca-certificates curl gnupg
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  export GNUPGHOME="$work/gnupg"
+  install -d -m 0700 "$GNUPGHOME"
+  for file in chimeradb-archive-keyring.gpg setup-repository.sh setup-repository.sh.sig; do
+    curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+      --output "$work/$file" "$repository_url/$file"
+  done
+  gpg --no-options --batch --import "$work/chimeradb-archive-keyring.gpg"
+  primary=$(gpg --no-options --batch --with-colons --fingerprint --list-keys |
+    awk -F: '$1 == "pub" { want = 1 } $1 == "fpr" && want { print $10; want = 0 }')
+  [[ $primary == "${fingerprint^^}" ]] || { echo 'Archive signing key mismatch.' >&2; exit 1; }
+  gpg --no-options --batch --export-options export-minimal --export "0x$fingerprint" > "$work/pinned.gpg"
+  test -s "$work/pinned.gpg"
+  gpgv --keyring "$work/pinned.gpg" "$work/setup-repository.sh.sig" "$work/setup-repository.sh"
+  sudo bash "$work/setup-repository.sh" --key-fingerprint "$fingerprint" --repository-url "$repository_url"
+
+  sudo apt-get install chimeradb
+  sudo systemctl restart mariadb
+  sudo chimeradb setup
+  sudo chimeradb status
+)
 ```
-
-`PUBLISHED_FINGERPRINT` is deliberately invalid until the real public key is
-available. Do not copy these commands as an available installation route yet.
-If GitHub Pages uses an organization custom domain, substitute the deployed URL
-and pass `--repository-url https://YOUR-DOMAIN/chimeraDB/apt` to the helper.
 
 The helper verifies the downloaded public key, installs it under
 `/etc/apt/keyrings/`, creates a distribution-specific deb822 source with
@@ -72,8 +92,9 @@ through the normal APT upgrade process.
    Debian packaging revision, for example `3`. A new rebuild must use a larger
    revision than the currently published version, even if only MariaDB changed.
 6. Check the deployment URL, then perform a fresh installation on each supported
-   Debian release through HTTPS. Publish the real public-key fingerprint and the
-   verified install commands in the main README only after those checks pass.
+   Debian release through HTTPS. Publish the full archive-key fingerprint and
+   verified install commands in the project's source repository and release
+   announcement after those checks pass.
 
 The workflow resolves the tag once to a full commit, builds both package sets
 from that commit, and runs their existing package lifecycle tests. The signing
