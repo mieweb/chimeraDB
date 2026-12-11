@@ -1,0 +1,33 @@
+name: Chimera Lite
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'chimera-lite/wasm-poc/**'
+      - '.github/workflows/chimera-lite.yml'
+  pull_request:
+    paths:
+      - 'chimera-lite/wasm-poc/**'
+      - '.github/workflows/chimera-lite.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  wasm-poc:
+    name: Native SQL and WebAssembly build
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: chimera-lite/wasm-poc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: chimera-lite/wasm-poc/go.mod
+          cache-dependency-path: chimera-lite/wasm-poc/go.sum
+      - name: Run native SQL checks
+        run: go run -mod=readonly -tags gms_pure_go ./nativecheck
+      - name: Build the browser PoC
+        run: ./build.sh

@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log"
+	"slices"
 
 	sqle "github.com/dolthub/go-mysql-server"
 	"github.com/dolthub/go-mysql-server/memory"
@@ -48,9 +50,21 @@ func main() {
 		"SELECT COALESCE(MAX(id),0) FROM todos",
 		"INSERT INTO todos VALUES (1, '{\"text\": \"hi\"}')",
 		"SELECT COALESCE(MAX(id),0) FROM todos",
-		"SELECT id, JSON_UNQUOTE(JSON_EXTRACT(doc,'$.text')) FROM todos",
 	} {
 		rows, err := exec(ctx, engine, q)
-		fmt.Printf("%-55.55s -> rows=%v err=%v\n", q, rows, err)
+		if err != nil {
+			log.Fatalf("%s: %v", q, err)
+		}
+		fmt.Printf("%s -> %v\n", q, rows)
 	}
+
+	const readBack = "SELECT id, JSON_UNQUOTE(JSON_EXTRACT(doc,'$.text')) FROM todos"
+	rows, err := exec(ctx, engine, readBack)
+	if err != nil {
+		log.Fatalf("%s: %v", readBack, err)
+	}
+	if len(rows) != 1 || !slices.Equal(rows[0], []string{"1", "hi"}) {
+		log.Fatalf("%s: got %v, want [[1 hi]]", readBack, rows)
+	}
+	fmt.Printf("%s -> %v\n", readBack, rows)
 }

@@ -2,7 +2,7 @@ module chimeralite/wasmpoc
 
 go 1.26.2
 
-require github.com/dolthub/go-mysql-server v0.0.0
+require github.com/dolthub/go-mysql-server v0.20.1-0.20260808203719-1fed79c2dd1c
 
 require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
@@ -17,10 +17,9 @@ require (
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/pmezard/go-difflib v1.0.0 // indirect
 	github.com/sirupsen/logrus v1.8.3 // indirect
-	go.opentelemetry.io/otel v1.44.0 // indirect
-	go.opentelemetry.io/otel/trace v1.44.0 // indirect
+	go.opentelemetry.io/otel v1.47.0 // indirect
+	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 	golang.org/x/mod v0.36.0 // indirect
-	golang.org/x/net v0.55.0 // indirect
 	golang.org/x/sync v0.20.0 // indirect
 	golang.org/x/sys v0.45.0 // indirect
 	golang.org/x/telemetry v0.0.0-20260508192327-42602be52be6 // indirect
@@ -31,5 +30,3 @@ require (
 	google.golang.org/protobuf v1.36.11 // indirect
 	gopkg.in/src-d/go-errors.v1 v1.0.0 // indirect
 )
-
-replace github.com/dolthub/go-mysql-server => ../../go-mysql-server
