@@ -89,6 +89,14 @@ def safe_version(version):
     return version
 
 
+def compare_versions(left, relation, right):
+    result = subprocess.run(["dpkg", "--compare-versions", left, relation, right],
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if result.returncode not in (0, 1):
+        fail(f"cannot compare Debian package versions: {left!r} and {right!r}")
+    return result.returncode == 0
+
+
 def package_record(path, suite):
     data = regular(path)
     fields = package_fields(path)
@@ -177,7 +185,7 @@ def previous_suite(previous, stage, suite, keyring, scratch):
             or not isinstance(metadata["package_sets"], list)
             or not metadata["package_sets"]):
         fail("invalid prior signed repository metadata")
-    seen_versions = set()
+    last_version = None
     for package_set in metadata["package_sets"]:
         if (not isinstance(package_set, dict) or set(package_set) != {
                 "version", "source_ref", "build_info", "packages"}
@@ -188,9 +196,10 @@ def previous_suite(previous, stage, suite, keyring, scratch):
                 or len(package_set["packages"]) != 3):
             fail("invalid prior package set")
         version = safe_version(package_set["version"])
-        if version in seen_versions:
-            fail("duplicate prior package set version")
-        seen_versions.add(version)
+        # Published sets are appended in ascending Debian version order.
+        if last_version is not None and not compare_versions(last_version, "lt", version):
+            fail(f"prior package set versions must strictly increase in {suite}: {last_version}, {version}")
+        last_version = version
         with tempfile.TemporaryDirectory(dir=scratch) as verification:
             verification = Path(verification)
             filenames = set()
@@ -228,13 +237,9 @@ def add_set(stage, metadata, suite, source_ref, directory):
     version = records[0]["version"]
     old_sets = metadata["package_sets"]
     for old in old_sets:
-        comparison = subprocess.run(["dpkg", "--compare-versions", version, "lt", old["version"]],
-                                    check=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        if comparison.returncode not in (0, 1):
-            fail(f"cannot compare published package versions in {suite}")
-        if comparison.returncode == 0:
+        if compare_versions(version, "lt", old["version"]):
             fail(f"version rollback in {suite}: {version} is older than {old['version']}")
-        if old["version"] == version:
+        if compare_versions(version, "eq", old["version"]):
             old_identities = {(item["package"], item["architecture"]): item for item in old["packages"]}
             for record in records:
                 identity = (record["package"], record["architecture"])
@@ -290,8 +295,12 @@ def main():
     parser.add_argument("--signing-key", required=True, help="full 40-character primary GPG fingerprint")
     parser.add_argument("--output", required=True, type=Path, help="new output directory (must not exist)")
     parser.add_argument("--previous", type=Path, help="previous signed repository; retain and verify every published package")
+    parser.add_argument("--require-all-previous-suites", action="store_true",
+                        help="require signed history for every supported suite in --previous")
     parser.add_argument("--timestamp", type=int, default=None, help="Release date, as Unix seconds (defaults to now)")
     args = parser.parse_args()
+    if args.require_all_previous_suites and args.previous is None:
+        parser.error("--require-all-previous-suites requires --previous")
     if not re.fullmatch(r"[0-9a-fA-F]{40}", args.source_ref):
         fail("--source-ref must be a full source commit SHA")
     args.source_ref = args.source_ref.lower()
@@ -343,6 +352,10 @@ def main():
                                                        stage / KEYRING, scratch)
                 if not suites:
                     fail("previous repository contains no distributions")
+                if args.require_all_previous_suites:
+                    missing = sorted(SUITES.keys() - suites.keys())
+                    if missing:
+                        fail(f"previous repository is missing required suites: {', '.join(missing)}")
             for suite, directory in inputs.items():
                 metadata = suites.setdefault(suite, {"schema": 1, "suite": suite,
                     "architecture": "amd64", "mariadb_series": SUITES[suite][0], "package_sets": []})

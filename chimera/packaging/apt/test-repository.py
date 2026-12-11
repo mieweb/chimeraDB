@@ -107,7 +107,8 @@ class RepositoryTests(unittest.TestCase):
             f"{digest(path)}  ./{path.name}\n" for path in sorted(directory.glob("*.deb"))))
 
     @classmethod
-    def command(cls, output, inputs, previous=None, source=SOURCE_REF, key=None):
+    def command(cls, output, inputs, previous=None, source=SOURCE_REF, key=None,
+                require_all_previous_suites=False):
         command = [sys.executable, GENERATOR, "--source-ref", source,
                    "--signing-key", key or cls.fingerprint, "--output", output,
                    "--timestamp", str(int(time.time()))]
@@ -115,6 +116,8 @@ class RepositoryTests(unittest.TestCase):
             command += ["--package-set", f"{suite}={directory}"]
         if previous:
             command += ["--previous", previous]
+        if require_all_previous_suites:
+            command.append("--require-all-previous-suites")
         return command
 
     @classmethod
@@ -193,12 +196,17 @@ class RepositoryTests(unittest.TestCase):
 
     def test_identical_retry_is_allowed(self):
         output = self.case / "retry"
-        self.generate(output, self.base, previous=self.repository)
+        self.generate(output, self.base, previous=self.repository, require_all_previous_suites=True)
         self.assertEqual(len(list((output / "pool").rglob("*.deb"))), 6)
 
     def test_changed_immutable_version_is_rejected(self):
         changed = self.make_set(self.case / "changed", "bookworm", payload="rebuilt")
         message = self.reject("immutable version", {"bookworm": changed}, previous=self.repository)
+        self.assertIn("immutable package version changed", message)
+
+    def test_debian_equivalent_revision_is_the_same_immutable_version(self):
+        packages = self.make_set(self.case / "leading-zero", "bookworm", version="0.1.0-01")
+        message = self.reject("equivalent revision", {"bookworm": packages}, previous=self.repository)
         self.assertIn("immutable package version changed", message)
 
     def test_source_commit_rebinding_is_rejected(self):
@@ -267,6 +275,17 @@ class RepositoryTests(unittest.TestCase):
         self.reject("no previous distributions", previous=empty)
         (empty / "dists/unsupported").mkdir()
         self.reject("unsupported previous distribution", previous=empty)
+
+    def test_publication_requires_signed_history_for_each_suite(self):
+        message = self.reject("no snapshot", require_all_previous_suites=True)
+        self.assertIn("requires --previous", message)
+        for suite in SUITES:
+            with self.subTest(suite=suite):
+                previous = self.case / f"missing-{suite}"
+                shutil.copytree(self.repository, previous)
+                shutil.rmtree(previous / "dists" / suite)
+                message = self.reject("missing suite", previous=previous, require_all_previous_suites=True)
+                self.assertIn(f"previous repository is missing required suites: {suite}", message)
 
     def test_distribution_mismatch_is_rejected(self):
         self.reject("distribution mismatch", {"trixie": self.base["bookworm"]})

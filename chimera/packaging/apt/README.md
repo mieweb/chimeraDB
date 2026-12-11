@@ -65,8 +65,9 @@ through the normal APT upgrade process.
 3. Enable GitHub Pages for this repository, selecting **GitHub Actions** as the
    build source. If `github-pages` has branch restrictions, allow deployments
    from `main`. Environment reviewers can protect production publication.
-4. Merge the publishing tooling, then create a release tag such as `v0.1.0` at a
-   reviewed commit reachable from `main`. The tag must match `chimera/VERSION`.
+4. Merge the publishing tooling, then tag a reviewed commit reachable from
+   `main`. APT publication accepts stable tags of the form `vMAJOR.MINOR.PATCH`
+   such as `v0.1.0`. The version after `v` must match `chimera/VERSION`.
 5. Run **publish APT repository** from `main`, supplying the tag and a positive
    Debian packaging revision, for example `3`. A new rebuild must use a larger
    revision than the currently published version, even if only MariaDB changed.
