@@ -109,7 +109,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: install supported server dependency
-        run: brew install "mariadb@${{ matrix.server }}"
+        # brew test needs Homebrew 7.0.20+ to resolve core dependencies through the API.
+        run: |
+          brew update
+          brew install "mariadb@${{ matrix.server }}"
       - name: install ChimeraDB through local tap and test
         run: ./chimera/packaging/homebrew/local-test.sh --server "${{ matrix.server }}"
       - name: test launchd, reinstall and persistent configuration
