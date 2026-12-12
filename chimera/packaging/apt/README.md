@@ -89,7 +89,11 @@ through the normal APT upgrade process.
    `main`. APT publication accepts stable tags of the form `vMAJOR.MINOR.PATCH`
    such as `v0.1.0`. The version after `v` must match `chimera/VERSION`.
 5. Run **publish APT repository** from `main`, supplying the tag and a positive
-   Debian packaging revision, for example `3`. A new rebuild must use a larger
+   Debian packaging revision, for example `3`. Select `first_publication` only
+   when creating the archive for the first time. Once the workflow has pushed
+   the `apt-repository` branch, leave that option off, including for retries
+   after a failed Pages deployment. If the branch goes missing, restore its
+   last published commit before retrying. A new rebuild must use a larger
    revision than the currently published version, even if only MariaDB changed.
 6. Check the deployment URL, then perform a fresh installation on each supported
    Debian release through HTTPS. Publish the full archive-key fingerprint and
@@ -134,6 +138,7 @@ On Debian with `apt-utils`, `dpkg-dev`, `gnupg` and Python 3 installed:
 ```sh
 python3 chimera/packaging/apt/test-repository.py
 python3 chimera/packaging/apt/test-setup.py
+bash chimera/packaging/apt/test-restore-snapshot.sh
 ```
 
 The tests generate disposable signing keys and real Debian package fixtures;
