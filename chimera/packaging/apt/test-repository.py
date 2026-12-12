@@ -231,6 +231,23 @@ class RepositoryTests(unittest.TestCase):
     def test_wrong_signing_key_cannot_retain_previous_repository(self):
         self.reject("wrong signing key", previous=self.repository, key=self.unrelated)
 
+    def test_new_signing_subkey_requires_archive_certificate_migration(self):
+        home = self.case / "gnupg"
+        home.mkdir(mode=0o700)
+        self.environment = {**self.environment, "GNUPGHOME": str(home)}
+        self.addCleanup(run, ["gpgconf", "--kill", "gpg-agent"], env=self.environment)
+        gpg = ["gpg", "--batch", "--no-options", "--pinentry-mode", "loopback", "--passphrase", ""]
+        run([*gpg, "--quick-generate-key", "Subkey fixture <subkey@example.invalid>",
+             "rsa2048", "sign", "0"], env=self.environment)
+        keys = run([*gpg, "--with-colons", "--list-keys"], env=self.environment).decode()
+        primary = next(line.split(":")[9] for line in keys.splitlines() if line.startswith("fpr:"))
+        previous = self.case / "initial"
+        run(self.command(previous, self.base, key=primary), env=self.environment)
+
+        run([*gpg, "--quick-add-key", primary, "rsa2048", "sign", "0"], env=self.environment)
+        message = self.reject("signing subkey added", previous=previous, key=primary)
+        self.assertIn("archive signing certificate changed", message)
+
     def test_previous_signed_indices_and_metadata_cannot_be_tampered(self):
         for name in ("Release", "chimeradb.json", "main/binary-amd64/Packages"):
             with self.subTest(name=name):

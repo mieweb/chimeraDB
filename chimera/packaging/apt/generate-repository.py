@@ -344,6 +344,9 @@ def main():
                 for root, directories, files in os.walk(previous):
                     if any((Path(root) / name).is_symlink() for name in directories + files):
                         fail("previous repository contains a symlink")
+                # Installed clients still use the certificate from the previous publication.
+                if regular(previous / KEYRING) != public:
+                    fail("archive signing certificate changed; migrate client keyrings before publishing")
                 prior_dists = previous / "dists"
                 if not prior_dists.is_dir():
                     fail("previous repository has no dists directory")

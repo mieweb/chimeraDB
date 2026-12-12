@@ -126,10 +126,11 @@ installation checks this before deployment. Holding back a MariaDB update until
 a matching plugin is available is preferable to loading an incompatible binary.
 This workflow does not schedule unattended publications or change that ABI rule.
 
-The same public key is required to validate an existing repository snapshot.
-Key rotation therefore requires a separately reviewed migration that distributes
-the new public key to installed clients and verifies the old snapshot before
-re-signing it. Replacing a secret alone is not a key-rotation procedure.
+Each publication checks that the exported public certificate is byte-for-byte
+identical to the one in the retained snapshot. Adding or rotating a signing
+subkey changes that certificate even when the primary fingerprint stays the
+same. A separately reviewed migration must distribute the updated certificate
+to installed clients and verify the old snapshot before switching signers.
 
 ## Local verification
 
