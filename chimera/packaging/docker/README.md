@@ -16,17 +16,29 @@ are tracked in the [release plan](../../../release-plan.md).
 Each published tag includes Linux images for both Apple Silicon (`arm64`) and
 Intel/AMD (`amd64`). Choose the MariaDB series for your data volume. The
 [GHCR package page](https://github.com/mieweb/chimeraDB/pkgs/container/chimeradb)
-lists published versions.
+lists published versions. To download the MariaDB 11.8 image separately, run
+`docker pull ghcr.io/mieweb/chimeradb:0.1.0-11.8`.
 
-```sh
-docker pull ghcr.io/mieweb/chimeradb:0.1.0-10.11
-# For MariaDB 11.8:
-docker pull ghcr.io/mieweb/chimeradb:0.1.0-11.8
+## Start with Docker Compose
+
+From the repository root, open Bash (run `bash` first if your Mac uses zsh)
+with Docker running. The block defaults to MariaDB 11.8. For MariaDB 10.11,
+set `CHIMERA_IMAGE=ghcr.io/mieweb/chimeradb:0.1.0-10.11` before running it.
+An explicitly selected local image works with the same commands.
+
+```bash
+export CHIMERA_IMAGE="${CHIMERA_IMAGE:-ghcr.io/mieweb/chimeradb:0.1.0-11.8}"
+IFS= read -r -s -p 'SQL root password: ' MARIADB_ROOT_PASSWORD
+printf '\n'
+IFS= read -r -s -p 'Mongo root password: ' MONGO_INITDB_ROOT_PASSWORD
+printf '\n'
+export MARIADB_ROOT_PASSWORD MONGO_INITDB_ROOT_PASSWORD
+docker compose -f chimera/packaging/docker/compose.yaml up -d --wait
 ```
 
-Set `CHIMERA_IMAGE` to the selected tag when using the Compose recipe below.
-For a new volume, set both `MARIADB_ROOT_PASSWORD` and `MONGO_INITDB_ROOT_PASSWORD`
-before running `docker compose up`.
+Compose pulls the selected release image on first use and waits for the
+database health check. The two passwords initialize a fresh data volume.
+When restarting an existing volume, use its existing credentials.
 
 ## Publish a release
 
@@ -56,18 +68,16 @@ export DOCKER_CONTEXT=orbstack
 ./chimera/packaging/docker/build.sh --server 10.11 --arch arm64
 export CHIMERA_IMAGE="chimeradb:$(cat chimera/VERSION)-10.11-arm64"
 ./chimera/packaging/docker/test.sh --image "$CHIMERA_IMAGE"
-read -s -p 'New SQL root password: ' MARIADB_ROOT_PASSWORD; echo
-export MARIADB_ROOT_PASSWORD
-docker compose -f chimera/packaging/docker/compose.yaml up -d --wait
 ```
 
-The password prompt above uses Bash (`bash` first if your shell is zsh).
+After the smoke test passes, use [Start with Docker Compose](#start-with-docker-compose)
+in the same shell. It retains the local `CHIMERA_IMAGE` set above.
 Use your engine's context instead of `orbstack` when running elsewhere.
 Use `--server 11.8` and a matching image tag for that series. Build both series
 before calling a release verified. `--packages DIR` reuses previously built
 packages from `chimera/packaging/dist/debian/<series>/<arch>/`.
 
-Set `MONGO_INITDB_ROOT_PASSWORD` for a fresh Compose volume, then connect with
+Once Compose reports the service healthy, connect with
 `mongosh 'mongodb://root@127.0.0.1:27017/appdb?authSource=admin' --password` and
 `mariadb --skip-ssl -h127.0.0.1 -P3306 -uroot -p`. This loopback example does not
 configure SQL TLS; use the SSH tunnel below for remote access. For local administrative SQL inside the
