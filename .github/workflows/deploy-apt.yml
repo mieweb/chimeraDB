@@ -1,0 +1,109 @@
+name: deploy retained APT repository
+
+on:
+  workflow_dispatch:
+    inputs:
+      snapshot_sha:
+        description: "Full commit SHA of the current apt-repository tip"
+        type: string
+        required: true
+      expected_version:
+        description: "Debian package version to deploy (for example 0.1.0-4)"
+        type: string
+        required: true
+  workflow_call:
+    inputs:
+      snapshot_sha:
+        type: string
+        required: true
+      expected_version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# The normal publisher holds apt-publication for its entire run, including
+# this call. A direct recovery dispatch must acquire that same lock itself.
+concurrency:
+  group: ${{ github.workflow == 'publish APT repository' && format('apt-deploy-{0}', github.run_id) || 'apt-publication' }}
+  cancel-in-progress: false
+
+env:
+  SNAPSHOT_SHA: ${{ inputs.snapshot_sha }}
+  EXPECTED_VERSION: ${{ inputs.expected_version }}
+
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: github-pages
+    outputs:
+      artifact_name: ${{ steps.artifact.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: stage the requested retained commit
+        run: |
+          set -euo pipefail
+          [[ "$SNAPSHOT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --depth=1 --no-tags origin refs/heads/apt-repository
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$SNAPSHOT_SHA" ]]; then
+            echo 'Requested commit is no longer the apt-repository tip.' >&2
+            exit 1
+          fi
+          mkdir "$RUNNER_TEMP/site"
+          git archive "$SNAPSHOT_SHA" .nojekyll apt | tar -x -C "$RUNNER_TEMP/site"
+      - name: verify the retained signatures, packages and release version
+        env:
+          SIGNING_FINGERPRINT: ${{ vars.APT_SIGNING_FINGERPRINT }}
+        run: bash chimera/packaging/apt/verify-snapshot.sh "$RUNNER_TEMP/site" "$SIGNING_FINGERPRINT" "$EXPECTED_VERSION"
+      - name: name this upload for deployment retries
+        id: artifact
+        run: echo "name=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: ${{ runner.temp }}/site
+          include-hidden-files: true
+
+  deploy:
+    needs: stage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: check the retained tip before deploying, including on retry
+        run: |
+          set -euo pipefail
+          tip=$(git ls-remote --exit-code --refs origin refs/heads/apt-repository)
+          if [[ "${tip%%$'\t'*}" != "$SNAPSHOT_SHA" ]]; then
+            echo 'A different APT snapshot is current. Deploy its commit instead.' >&2
+            exit 1
+          fi
+      - name: deploy the verified repository
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.stage.outputs.artifact_name }}
+      - name: verify installation from the published HTTPS endpoint
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          SIGNING_FINGERPRINT: ${{ vars.APT_SIGNING_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          repository_url="${PAGE_URL%/}/apt"
+          curl --fail --location --retry 10 --retry-delay 6 --retry-all-errors \
+            --output /dev/null "$repository_url/dists/trixie/InRelease"
+          for suite in bookworm trixie; do
+            ./chimera/packaging/apt/test-install.sh --repository-url "$repository_url" \
+              --key-fingerprint "$SIGNING_FINGERPRINT" --suite "$suite" --expected-version "$EXPECTED_VERSION"
+          done
+          printf 'APT repository: %s\n\nSigning fingerprint: `%s`\n' \
+            "$repository_url" "$SIGNING_FINGERPRINT" >> "$GITHUB_STEP_SUMMARY"
