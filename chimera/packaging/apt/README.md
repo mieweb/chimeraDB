@@ -91,10 +91,9 @@ through the normal APT upgrade process.
 5. Run **publish APT repository** from `main`, supplying the tag and a positive
    Debian packaging revision, for example `3`. Select `first_publication` only
    when creating the archive for the first time. Once the workflow has pushed
-   the `apt-repository` branch, leave that option off, including for retries
-   after a failed Pages deployment. If the branch goes missing, restore its
-   last published commit before retrying. A new rebuild must use a larger
-   revision than the currently published version, even if only MariaDB changed.
+   the `apt-repository` branch, leave that option off. If the branch goes
+   missing, restore its last published commit before retrying. A new rebuild
+   must use a larger revision, even if only MariaDB changed.
 6. Check the deployment URL, then perform a fresh installation on each supported
    Debian release through HTTPS. Publish the full archive-key fingerprint and
    verified install commands in the project's source repository and release
@@ -107,6 +106,12 @@ and installs from the resulting repository in fresh Debian containers. It then
 retains the complete repository on the `apt-repository` branch and deploys the
 same files to GitHub Pages. Publications are serialized. PR runs exercise the
 repository and bootstrap regressions without access to a production key.
+
+If Pages deployment fails after retention, run **deploy retained APT repository**
+from `main` with the full current `apt-repository` commit SHA and its Debian
+package version. It verifies the signed snapshot, uploads it, and checks fresh
+installs from the public URL. The Pages deployment job can also be rerun
+individually while its artifact is available.
 
 The retained branch is distribution output, not a source branch. Existing
 signed metadata, package checksums and identities are revalidated before reuse.

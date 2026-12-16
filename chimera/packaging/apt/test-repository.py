@@ -166,6 +166,19 @@ class RepositoryTests(unittest.TestCase):
         run(["gpgv", "--homedir", self.case, "--keyring", self.repository / KEYRING,
              self.repository / "setup-repository.sh.sig", helper])
 
+    def test_deployment_requires_the_expected_signed_version(self):
+        site = self.case / "site"
+        shutil.copytree(self.repository, site / "apt")
+        verify = ["bash", HERE / "verify-snapshot.sh", site, self.fingerprint]
+        run([*verify, "0.1.0-1"], env=self.environment)
+        result = subprocess.run([*verify, "0.1.0-2"], capture_output=True, text=True, env=self.environment)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("does not contain 0.1.0-2", result.stderr)
+        index = site / "apt/dists/bookworm/main/binary-amd64/Packages.gz"
+        (index.parent / "by-hash/SHA256" / digest(index)).unlink()
+        with self.assertRaises(subprocess.CalledProcessError):
+            run([*verify, "0.1.0-1"], env=self.environment)
+
     def test_apt_update_accepts_repository_and_selects_each_suite(self):
         # Exercise actual APT signature/index parsing entirely in disposable
         # state directories. No host sources, package installs or network I/O.

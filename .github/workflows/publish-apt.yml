@@ -6,6 +6,7 @@ on:
       - "chimera/packaging/apt/**"
       - "chimera/packaging/deb/verify-packages.sh"
       - ".github/workflows/publish-apt.yml"
+      - ".github/workflows/deploy-apt.yml"
   workflow_dispatch:
     inputs:
       release_tag:
@@ -120,13 +121,11 @@ jobs:
     timeout-minutes: 30
     env:
       FIRST_PUBLICATION: ${{ toJSON(inputs.first_publication) }}
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    environment: github-pages
+    outputs:
+      snapshot_sha: ${{ steps.retain.outputs.snapshot_sha }}
     permissions:
       contents: write
-      pages: write
-      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -182,6 +181,7 @@ jobs:
           ./chimera/packaging/apt/test-install.sh --repository "$RUNNER_TEMP/site/apt" --suite bookworm --expected-version "$EXPECTED_VERSION"
           ./chimera/packaging/apt/test-install.sh --repository "$RUNNER_TEMP/site/apt" --suite trixie --expected-version "$EXPECTED_VERSION"
       - name: retain the complete repository for the next publication
+        id: retain
         env:
           SOURCE_COMMIT: ${{ needs.prepare.outputs.source_commit }}
         run: |
@@ -199,31 +199,20 @@ jobs:
           # The remote must still match the restored commit, or still be absent on first publication.
           git -C "$previous" push --force-with-lease="refs/heads/apt-repository:$expected_tip" \
             origin HEAD:refs/heads/apt-repository
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: ${{ runner.temp }}/site
-      - name: deploy the verified repository
-        id: deployment
-        uses: actions/deploy-pages@v4
-      - name: verify installation from the published HTTPS endpoint
-        env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-          SIGNING_FINGERPRINT: ${{ vars.APT_SIGNING_FINGERPRINT }}
-          EXPECTED_VERSION: ${{ needs.prepare.outputs.package_version }}
-        run: |
-          set -euo pipefail
-          repository_url="${PAGE_URL%/}/apt"
-          curl --fail --location --retry 10 --retry-delay 6 --retry-all-errors \
-            --output /dev/null "$repository_url/dists/trixie/InRelease"
-          for suite in bookworm trixie; do
-            ./chimera/packaging/apt/test-install.sh --repository-url "$repository_url" \
-              --key-fingerprint "$SIGNING_FINGERPRINT" --suite "$suite" --expected-version "$EXPECTED_VERSION"
-          done
-          printf 'APT repository: %s\n\nSigning fingerprint: `%s`\n' \
-            "$repository_url" "$SIGNING_FINGERPRINT" >> "$GITHUB_STEP_SUMMARY"
+          echo "snapshot_sha=$(git -C "$previous" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: remove the signing key from the runner
         if: always()
         run: |
           gpgconf --kill gpg-agent || true
           rm -rf -- "$RUNNER_TEMP/apt-gnupg"
+
+  deploy:
+    needs: [prepare, publish]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-apt.yml
+    with:
+      snapshot_sha: ${{ needs.publish.outputs.snapshot_sha }}
+      expected_version: ${{ needs.prepare.outputs.package_version }}
