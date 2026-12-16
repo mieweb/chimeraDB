@@ -22,9 +22,14 @@ lists published versions. To download the MariaDB 11.8 image separately, run
 ## Start with Docker Compose
 
 From the repository root, open Bash (run `bash` first if your Mac uses zsh)
-with Docker running. The block defaults to MariaDB 11.8. For MariaDB 10.11,
-set `CHIMERA_IMAGE=ghcr.io/mieweb/chimeradb:0.1.0-10.11` before running it.
-An explicitly selected local image works with the same commands.
+with Docker running. **When reusing a volume, keep the same Compose project and
+MariaDB series.** Both tags use the project's `data` volume. The startup block
+defaults to 11.8 in a fresh shell. If that volume was created with 10.11, set
+`CHIMERA_IMAGE=ghcr.io/mieweb/chimeradb:0.1.0-10.11` before every startup.
+An explicitly selected local image also works.
+
+To try the other series alongside that database, use a
+[separate project and host ports](#run-a-second-series).
 
 ```bash
 export CHIMERA_IMAGE="${CHIMERA_IMAGE:-ghcr.io/mieweb/chimeradb:0.1.0-11.8}"
@@ -39,6 +44,19 @@ docker compose -f chimera/packaging/docker/compose.yaml up -d --wait
 Compose pulls the selected release image on first use and waits for the
 database health check. The two passwords initialize a fresh data volume.
 When restarting an existing volume, use its existing credentials.
+
+### Run a second series
+
+To try 10.11 alongside 11.8, choose a new Compose project name for a fresh
+volume and two unused host ports. For example, set the following in a
+separate Bash shell, then run the [startup block](#start-with-docker-compose)
+there. Keep these settings for future Compose commands for that instance.
+
+```bash
+export COMPOSE_PROJECT_NAME=chimeradb-test-1011
+export CHIMERA_IMAGE=ghcr.io/mieweb/chimeradb:0.1.0-10.11
+export CHIMERA_SQL_PORT=13307 CHIMERA_MONGO_PORT=37018
+```
 
 ## Publish a release
 

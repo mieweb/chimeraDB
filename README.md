@@ -30,10 +30,23 @@ guide shows how to set both initial passwords, start the database, and keep
 its data in a named volume. [Run ChimeraDB with Docker](chimera/packaging/docker/README.md)
 
 **Homebrew on macOS.** Install from the public tap. The default formula builds
-against MariaDB 11.8.
+against MariaDB 11.8. Start by adding the tap.
 
 ```sh
 brew tap mieweb/chimeradb
+```
+
+If Homebrew requires trust for third-party formulae, review both formulae and
+authorize them before installing. Homebrew may load the sibling to check for
+conflicts. [Formula sources](https://github.com/mieweb/homebrew-chimeradb/tree/main/Formula)
+
+```sh
+brew trust --formula mieweb/chimeradb/chimeradb mieweb/chimeradb/chimeradb@10.11
+```
+
+Then install the MariaDB 11.8 formula.
+
+```sh
 brew install mieweb/chimeradb/chimeradb
 ```
 

@@ -48,6 +48,13 @@ before starting the service if another database is already running.
 ```sh
 brew install mieweb/chimeradb/chimeradb
 brew services start mieweb/chimeradb/chimeradb
+```
+
+The start command returns while launchd initializes the database. Give it a
+few seconds, then check readiness. If the server is unreachable or setup is
+still in progress, wait a few seconds and rerun `chimeradb status`.
+
+```sh
 chimeradb status
 brew test mieweb/chimeradb/chimeradb
 ```
