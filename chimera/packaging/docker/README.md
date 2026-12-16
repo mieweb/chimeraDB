@@ -32,13 +32,15 @@ To try the other series alongside that database, use a
 [separate project and host ports](#run-a-second-series).
 
 ```bash
-export CHIMERA_IMAGE="${CHIMERA_IMAGE:-ghcr.io/mieweb/chimeradb:0.1.0-11.8}"
-IFS= read -r -s -p 'SQL root password: ' MARIADB_ROOT_PASSWORD
-printf '\n'
-IFS= read -r -s -p 'Mongo root password: ' MONGO_INITDB_ROOT_PASSWORD
-printf '\n'
-export MARIADB_ROOT_PASSWORD MONGO_INITDB_ROOT_PASSWORD
-docker compose -f chimera/packaging/docker/compose.yaml up -d --wait
+{
+  export CHIMERA_IMAGE="${CHIMERA_IMAGE:-ghcr.io/mieweb/chimeradb:0.1.0-11.8}"
+  IFS= read -r -s -p 'SQL root password: ' MARIADB_ROOT_PASSWORD
+  printf '\n'
+  IFS= read -r -s -p 'Mongo root password: ' MONGO_INITDB_ROOT_PASSWORD
+  printf '\n'
+  export MARIADB_ROOT_PASSWORD MONGO_INITDB_ROOT_PASSWORD
+  docker compose -f chimera/packaging/docker/compose.yaml up -d --wait
+}
 ```
 
 Compose pulls the selected release image on first use and waits for the
@@ -95,11 +97,19 @@ Use `--server 11.8` and a matching image tag for that series. Build both series
 before calling a release verified. `--packages DIR` reuses previously built
 packages from `chimera/packaging/dist/debian/<series>/<arch>/`.
 
-Once Compose reports the service healthy, connect with
-`mongosh 'mongodb://root@127.0.0.1:27017/appdb?authSource=admin' --password` and
-`mariadb --skip-ssl -h127.0.0.1 -P3306 -uroot -p`. This loopback example does not
-configure SQL TLS; use the SSH tunnel below for remote access. For local administrative SQL inside the
-container, use `docker compose -f chimera/packaging/docker/compose.yaml exec db mariadb`.
+Once Compose reports the service healthy, use the shell where you started
+that project to connect to its published ports. Choose the client you want.
+
+```sh
+mongosh "mongodb://root@127.0.0.1:${CHIMERA_MONGO_PORT:-27017}/appdb?authSource=admin" --password
+```
+
+```sh
+mariadb --skip-ssl -h127.0.0.1 --port="${CHIMERA_SQL_PORT:-3306}" -uroot -p
+```
+
+For remote access, use the SSH tunnel below. For administrative SQL inside
+the container, use `docker compose -f chimera/packaging/docker/compose.yaml exec db mariadb`.
 The local root account authenticates through the Unix socket; the password
 initializes `root@'%'` for TCP connections. Changing the environment variable
 later does not reset an existing volume's password. `_FILE` is supported by the
