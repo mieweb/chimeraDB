@@ -1,0 +1,108 @@
+name: update released formulae
+
+on:
+  schedule:
+    - cron: '27 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published upstream tag (empty selects latest)
+        type: string
+
+permissions: {}
+concurrency:
+  group: update-released-formulae
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'mieweb/homebrew-chimeradb' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.render.outputs.changed }}
+      base: ${{ steps.render.outputs.base }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tap
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mieweb/chimeraDB
+          ref: main
+          path: upstream
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the public release and render both formulae
+        id: render
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          python3 upstream/chimera/packaging/homebrew/release.py prepare-tap --tag "$RELEASE_TAG" --tap tap
+          echo "base=$(git -C tap rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [[ -n $(git -C tap status --porcelain -- Formula) ]]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.render.outputs.changed == 'true'
+        with:
+          name: candidate-formulae
+          path: |
+            tap/Formula/chimeradb.rb
+            tap/Formula/chimeradb@10.11.rb
+          if-no-files-found: error
+
+  test:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: macos-15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        formula: [chimeradb, 'chimeradb@10.11']
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate-formulae
+          path: Formula
+      - name: Install and test the candidate from the public release
+        env:
+          FORMULA: ${{ matrix.formula }}
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: |
+          brew update
+          tap=chimera-local/release-validation
+          brew tap-new "$tap"
+          cp Formula/*.rb "$(brew --repo "$tap")/Formula/"
+          if brew command trust >/dev/null 2>&1; then
+            brew trust --formula "$tap/chimeradb" "$tap/chimeradb@10.11"
+          fi
+          brew install --build-from-source --skip-link "$tap/$FORMULA"
+          brew test --force "$tap/$FORMULA"
+
+  update:
+    needs: [prepare, test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.base }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate-formulae
+          path: candidate
+      - name: Commit the verified formulae to the tap
+        run: |
+          mkdir -p Formula
+          install -m 0644 candidate/chimeradb.rb candidate/chimeradb@10.11.rb Formula/
+          git add -- Formula/chimeradb.rb Formula/chimeradb@10.11.rb
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update ChimeraDB formulae from verified release'
+          git push origin HEAD:refs/heads/main

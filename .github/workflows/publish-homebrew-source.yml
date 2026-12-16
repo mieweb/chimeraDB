@@ -1,0 +1,53 @@
+name: publish Homebrew release source
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/publish-homebrew-source.yml
+      - chimera/packaging/source.sh
+      - chimera/packaging/homebrew/**
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing published stable release tag
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 chimera/packaging/homebrew/test-release.py
+
+  source:
+    needs: test
+    if: >-
+      github.repository == 'mieweb/chimeraDB' &&
+      ((github.event_name == 'release' && !github.event.release.prerelease) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: homebrew-source-${{ github.event.release.tag_name || inputs.tag }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Attach immutable tagged source, checksum and commit metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: python3 chimera/packaging/homebrew/release.py publish-source --tag "$RELEASE_TAG"
