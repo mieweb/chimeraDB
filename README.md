@@ -22,10 +22,12 @@ itself.
 selects `linux/arm64` or `linux/amd64` automatically for either tag.
 
 ```sh
-docker pull ghcr.io/mieweb/chimeradb:0.1.0-11.8
+export CHIMERA_IMAGE=ghcr.io/mieweb/chimeradb:0.1.0-11.8
+docker pull "$CHIMERA_IMAGE"
 ```
 
-For MariaDB 10.11, use `ghcr.io/mieweb/chimeradb:0.1.0-10.11`. The Compose
+For MariaDB 10.11, select `export CHIMERA_IMAGE=ghcr.io/mieweb/chimeradb:0.1.0-10.11`
+before pulling. Keep the same series when restarting an existing volume. The Compose
 guide shows how to set both initial passwords, start the database, and keep
 its data in a named volume. [Run ChimeraDB with Docker](chimera/packaging/docker/README.md)
 

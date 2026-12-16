@@ -16,24 +16,28 @@ are tracked in the [release plan](../../../release-plan.md).
 Each published tag includes Linux images for both Apple Silicon (`arm64`) and
 Intel/AMD (`amd64`). Choose the MariaDB series for your data volume. The
 [GHCR package page](https://github.com/mieweb/chimeraDB/pkgs/container/chimeradb)
-lists published versions. To download the MariaDB 11.8 image separately, run
-`docker pull ghcr.io/mieweb/chimeradb:0.1.0-11.8`.
+lists published versions.
 
 ## Start with Docker Compose
 
-From the repository root, open Bash (run `bash` first if your Mac uses zsh)
-with Docker running. **When reusing a volume, keep the same Compose project and
-MariaDB series.** Both tags use the project's `data` volume. The startup block
-defaults to 11.8 in a fresh shell. If that volume was created with 10.11, set
-`CHIMERA_IMAGE=ghcr.io/mieweb/chimeradb:0.1.0-10.11` before every startup.
-An explicitly selected local image also works.
+From the repository root, open Bash with Docker running. On a Mac using zsh,
+run `bash` first. Choose **one** image for this Compose project in that shell.
+
+| MariaDB series | Image selection |
+|---|---|
+| 11.8 | `export CHIMERA_IMAGE=ghcr.io/mieweb/chimeradb:0.1.0-11.8` |
+| 10.11 | `export CHIMERA_IMAGE=ghcr.io/mieweb/chimeradb:0.1.0-10.11` |
+
+An explicitly selected local build also works. When restarting an existing
+volume, select its original project and MariaDB series. Both images use the
+project's `data` volume.
 
 To try the other series alongside that database, use a
 [separate project and host ports](#run-a-second-series).
 
 ```bash
 {
-  export CHIMERA_IMAGE="${CHIMERA_IMAGE:-ghcr.io/mieweb/chimeradb:0.1.0-11.8}"
+  : "${CHIMERA_IMAGE:?Select and export the image for your MariaDB series first}"
   IFS= read -r -s -p 'SQL root password: ' MARIADB_ROOT_PASSWORD
   printf '\n'
   IFS= read -r -s -p 'Mongo root password: ' MONGO_INITDB_ROOT_PASSWORD
