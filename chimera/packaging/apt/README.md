@@ -44,7 +44,7 @@ the downloaded helper's signature before running it with `sudo`.
   fi
 
   sudo apt-get update
-  sudo apt-get install -y ca-certificates curl gnupg
+  sudo apt-get install -y ca-certificates curl gnupg gpgv
   work=$(mktemp -d)
   trap 'rm -rf -- "$work"' EXIT
   export GNUPGHOME="$work/gnupg"
