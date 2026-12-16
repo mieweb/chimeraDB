@@ -179,6 +179,25 @@ class RepositoryTests(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             run([*verify, "0.1.0-1"], env=self.environment)
 
+    def test_deployment_rejects_corrupt_older_by_hash_index(self):
+        site = self.case / "site"
+        version = "0.1.0-2"
+        upgraded = {suite: self.make_set(self.case / suite, suite, version=version) for suite in SUITES}
+        self.generate(site / "apt", upgraded, previous=self.repository, source=NEXT_REF)
+        verify = ["bash", HERE / "verify-snapshot.sh", site, self.fingerprint, version]
+        run(verify, env=self.environment)
+
+        indices = Path("dists/bookworm/main/binary-amd64")
+        older_hash = digest(self.repository / indices / "Packages.gz")
+        self.assertNotEqual(older_hash, digest(site / "apt" / indices / "Packages.gz"))
+        older = site / "apt" / indices / "by-hash/SHA256" / older_hash
+        with older.open("ab") as stream:
+            stream.write(b"damaged fixture")
+        result = subprocess.run(verify, capture_output=True, text=True, env=self.environment)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid retained by-hash index", result.stderr)
+        self.assertIn(older_hash, result.stderr)
+
     def test_apt_update_accepts_repository_and_selects_each_suite(self):
         # Exercise actual APT signature/index parsing entirely in disposable
         # state directories. No host sources, package installs or network I/O.

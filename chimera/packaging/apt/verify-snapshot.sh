@@ -30,12 +30,16 @@ for suite in bookworm trixie; do
     digest=$(sha256sum "$index")
     cmp "$index" "$indices/by-hash/SHA256/${digest%% *}"
   done
-  python3 - "$suite" "$version" > "$work/packages" <<'PY'
+  python3 - "$suite" "$version" "$indices/by-hash/SHA256" > "$work/packages" <<'PY'
+import hashlib
 import json
 import sys
 from pathlib import Path
 
-suite, version = sys.argv[1:]
+suite, version, by_hash = sys.argv[1:]
+for path in Path(by_hash).iterdir():
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != path.name:
+        sys.exit(f"Invalid retained by-hash index for {suite}: {path}")
 metadata = json.loads(Path("chimeradb.json").read_bytes())
 if metadata["suite"] != suite or metadata["package_sets"][-1]["version"] != version:
     sys.exit(f"The signed {suite} snapshot does not contain {version} as its latest version.")
