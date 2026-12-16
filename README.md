@@ -18,18 +18,14 @@ itself.
 
 ## Installation
 
-Release packaging is in progress. There is no published Homebrew tap, APT
-repository or release Docker image yet; bare `brew install chimeradb` and
-`apt install chimeradb` are not available installation routes.
+ChimeraDB `0.1.0-4` is available through signed APT packages for **amd64**
+on Debian 12 (MariaDB 10.11) and Debian 13 (MariaDB 11.8). The install guide
+includes migration from the unsigned `0.1.0-3` test feed. The archive's
+primary signing-key fingerprint is `9F46AA0F96F7CBFFAFAF1D84699C8580E4127399`.
+[Install or upgrade on Debian](chimera/packaging/apt/README.md#install-or-upgrade)
+· [Release and archive-key fingerprint](https://github.com/mieweb/chimeraDB/releases/tag/v0.1.0)
 
-For Debian, the next distribution step is a signed public APT repository for
-Debian 12/13 on Intel. The [APT publishing guide](chimera/packaging/apt/README.md)
-describes its one-time signing-key/hosting setup and installation checks. It is
-not an available repository until the first deployment has passed those checks.
-
-The delivery order is Docker on an Apple Silicon Mac, Homebrew on Mac, Docker
-in the supplied Debian 13 Intel Proxmox LXC, then a native Debian Intel package.
-Recipes and their current verification limits are documented here:
+For local builds, use the corresponding recipe below.
 
 | Route | Build and installation instructions |
 |---|---|

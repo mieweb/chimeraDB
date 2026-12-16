@@ -1,8 +1,8 @@
 # Debian packages
 
-For the signed public-repository workflow and its publication prerequisites, see
-the [APT publishing guide](../apt/README.md). That repository is not live yet;
-the local package build and installation instructions below remain available.
+For Debian 12 (MariaDB 10.11) and Debian 13 (MariaDB 11.8) on amd64, install
+or upgrade from the [signed APT repository](../apt/README.md#install-or-upgrade).
+The instructions below cover local package builds.
 
 Build from the repository checkout with Docker Desktop or another Docker engine:
 
@@ -71,9 +71,7 @@ For 11.8 on Debian 12, first configure MariaDB's signed 11.8 repository using
 the [official repository instructions](https://mariadb.org/download/?t=repo-config).
 Debian 13 needs only its normal Debian repositories for 11.8. The build report
 names the exact MariaDB package needed; artifacts from one Debian release are
-not interchangeable with another. This project does not
-yet provide a public APT repository; `apt install chimeradb` alone will not find
-these local packages.
+not interchangeable with another.
 
 `chimeradb-common` contains the CLI, compiled Mongo health probe, `catalog.sql`
 and its manual. It is architecture-specific and can administer a remote server

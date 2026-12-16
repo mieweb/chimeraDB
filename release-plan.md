@@ -390,8 +390,8 @@ availability and full-server-build cost assumptions.
   The two plugin packages conflict because they own the same module path.
   Debhelper also produces a plugin `-dbgsym` artifact. There are no separate
   `oplog.sql` or `triggers.tpl.sql` assets: the plugin creates that DDL itself.
-  Install the files from one output directory with `apt install ./chimeradb*.deb`;
-  bare `apt install chimeradb` requires a public repository that does not yet exist.
+  Install the files from one output directory with `apt install ./chimeradb*.deb`.
+  For the published amd64 packages, [configure the signed APT repository](chimera/packaging/apt/README.md#install-or-upgrade).
 - [x] **M9.2.3** Ship `/etc/mysql/mariadb.conf.d/60-chimera.cnf` with
   `plugin-load-add=chimera_mongo`, experimental plugin maturity, port 27017 and
   **`loose-chimera-mongo-bind=127.0.0.1`**. This is the Mongo listener setting;
