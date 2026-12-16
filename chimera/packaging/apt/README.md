@@ -1,12 +1,7 @@
 # Signed Debian APT repository
 
-This directory supplies the publishing and installation tooling for a public APT
-repository. **It has not been published yet.** The commands below become an
-installation route only after the first successful deployment and publication of
-the real signing-key fingerprint. No Homebrew tap or Docker image is published
-by this workflow.
-
-The initial repository serves native **amd64** packages:
+The signed ChimeraDB APT repository serves Debian package `0.1.0-4` from
+release `v0.1.0` for **amd64** on these distributions.
 
 | Debian release | Suite | MariaDB dependency |
 |---|---|---|
@@ -19,22 +14,34 @@ MariaDB.org 11.8 and native arm64 are outside this first public APT repository.
 The helper rejects unsupported operating systems and architectures before
 changing APT configuration.
 
-## Install after publication
+<a id="install-after-publication"></a>
 
-Use the install instructions and full 40-character archive-key fingerprint from
-the project's trusted release announcement, obtained independently of the APT
-site. Replace `PUBLISHED_FINGERPRINT` below. For a custom Pages domain, set
-`repository_url` to the HTTPS URL listed in that announcement.
+## Install or upgrade
 
-Run this block in Bash. It verifies the helper as your current user before
-asking `sudo` to run it.
+The archive's full primary signing-key fingerprint is
+`9F46AA0F96F7CBFFAFAF1D84699C8580E4127399`. Confirm it against the
+[v0.1.0 release announcement](https://github.com/mieweb/chimeraDB/releases/tag/v0.1.0).
+
+**Upgrading from the unsigned `0.1.0-3` test feed:** Before any
+`apt-get update`, disable every source entry for
+`https://mieweb.github.io/chimeraDB/apt-test`. The block below disables the
+standard `chimeradb-test.sources` file. If you added the entry to a different
+file, remove that entry first. Keep the installed packages and database in
+place. APT upgrades them to `0.1.0-4` from the signed feed.
+
+Run the following in Bash during a maintenance window. MariaDB's package
+triggers can restart the service during installation. The commands verify
+the downloaded helper's signature before running it with `sudo`.
 
 ```bash
 (
   set -euo pipefail
-  fingerprint='PUBLISHED_FINGERPRINT'
+  fingerprint='9F46AA0F96F7CBFFAFAF1D84699C8580E4127399'
   repository_url='https://mieweb.github.io/chimeraDB/apt'
-  [[ $fingerprint =~ ^[0-9A-Fa-f]{40}$ ]] || { echo 'Set the release fingerprint first.' >&2; exit 1; }
+  test_source=/etc/apt/sources.list.d/chimeradb-test.sources
+  if [[ -e $test_source ]]; then
+    sudo mv -T --backup=numbered -- "$test_source" "$test_source.disabled"
+  fi
 
   sudo apt-get update
   sudo apt-get install -y ca-certificates curl gnupg
@@ -56,10 +63,17 @@ asking `sudo` to run it.
   sudo bash "$work/setup-repository.sh" --key-fingerprint "$fingerprint" --repository-url "$repository_url"
 
   sudo apt-get install chimeradb
-  sudo systemctl restart mariadb
-  sudo chimeradb setup
-  sudo chimeradb status
 )
+```
+
+If APT installed or upgraded the plugin while MariaDB was running and the
+package triggers did not restart the service, run `sudo systemctl restart mariadb`
+to load the new plugin. If MariaDB is stopped, run `sudo systemctl start mariadb`.
+Once the plugin is running, initialize the catalog and check the service.
+
+```sh
+sudo chimeradb setup
+sudo chimeradb status
 ```
 
 The helper verifies the downloaded public key, installs it under
@@ -68,20 +82,23 @@ The helper verifies the downloaded public key, installs it under
 existing database. APT verifies the signed repository metadata and package
 checksums. Do not use `apt-key` or `trusted=yes`.
 
-Package installation preserves existing MariaDB accounts and data. Restart and
-setup are explicit because an existing server needs a maintenance window. The
-Mongo listener remains on `127.0.0.1:27017`. Later compatible releases arrive
-through the normal APT upgrade process.
+Package installation preserves existing MariaDB accounts and data. The Mongo
+listener defaults to `127.0.0.1:27017` and requires SCRAM-SHA-256. For clients
+upgrading from the unsigned test release, grant the application SQL account
+access, then provision its Mongo credential with `chimeradb-mongo-user` and
+update the client's connection settings.
+[Mongo authentication and TLS](../../README.md#mongo-authentication-and-tls)
 
 ## One-time publisher setup
 
 1. Choose a dedicated OpenPGP signing key owned by ChimeraDB's maintainers. Keep
    a recoverable offline copy. The private key never belongs in this repository,
    a release attachment, an issue, or a chat message.
-2. In repository or `github-pages` environment settings, add the ASCII-armored
-   private key as the GitHub Actions secret **`APT_SIGNING_KEY`**. Add its
-   passphrase as **`APT_SIGNING_PASSPHRASE`** if it has one. Add its full primary
-   fingerprint as the Actions variable **`APT_SIGNING_FINGERPRINT`**.
+2. Store the passphrase-protected, ASCII-armored signing subkey in the
+   `github-pages` environment secret **`APT_SIGNING_KEY`**. Keep the primary
+   certification secret in maintainer custody. Set **`APT_SIGNING_PASSPHRASE`**
+   to the subkey passphrase and **`APT_SIGNING_FINGERPRINT`** to the full
+   primary fingerprint as an environment variable in GitHub Actions.
 3. Enable GitHub Pages for this repository, selecting **GitHub Actions** as the
    build source. If `github-pages` has branch restrictions, allow deployments
    from `main`. Environment reviewers can protect production publication.
@@ -89,11 +106,11 @@ through the normal APT upgrade process.
    `main`. APT publication accepts stable tags of the form `vMAJOR.MINOR.PATCH`
    such as `v0.1.0`. The version after `v` must match `chimera/VERSION`.
 5. Run **publish APT repository** from `main`, supplying the tag and a positive
-   Debian packaging revision, for example `3`. Select `first_publication` only
-   when creating the archive for the first time. Once the workflow has pushed
-   the `apt-repository` branch, leave that option off. If the branch goes
-   missing, restore its last published commit before retrying. A new rebuild
-   must use a larger revision, even if only MariaDB changed.
+   Debian packaging revision (the first signed release used `4`). Select
+   `first_publication` only when creating the archive for the first time. Once
+   the workflow has pushed the `apt-repository` branch, leave that option off.
+   If the branch goes missing, restore its last published commit before retrying.
+   A new rebuild must use a larger revision, even if only MariaDB changed.
 6. Check the deployment URL, then perform a fresh installation on each supported
    Debian release through HTTPS. Publish the full archive-key fingerprint and
    verified install commands in the project's source repository and release
