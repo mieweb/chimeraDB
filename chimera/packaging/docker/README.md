@@ -9,8 +9,43 @@ environment) and `build-wcdb-chimera.sh` (seeded WebChart development database).
 test on Apple Silicon using OrbStack and natively on an Intel Proxmox LXC running
 Debian 13 with Docker Engine. Tests include initialization readiness, SQL/Mongo
 drivers, change streams and container replacement with persistent data. Details
-are tracked in the [release plan](../../../release-plan.md). No release image has
-been published.
+are tracked in the [release plan](../../../release-plan.md).
+
+## Pull a release
+
+Each published tag includes Linux images for both Apple Silicon (`arm64`) and
+Intel/AMD (`amd64`). Choose the MariaDB series for your data volume. The
+[GHCR package page](https://github.com/mieweb/chimeraDB/pkgs/container/chimeradb)
+lists published versions.
+
+```sh
+docker pull ghcr.io/mieweb/chimeradb:0.1.0-10.11
+# For MariaDB 11.8:
+docker pull ghcr.io/mieweb/chimeradb:0.1.0-11.8
+```
+
+Set `CHIMERA_IMAGE` to the selected tag when using the Compose recipe below.
+For a new volume, set both `MARIADB_ROOT_PASSWORD` and `MONGO_INITDB_ROOT_PASSWORD`
+before running `docker compose up`.
+
+## Publish a release
+
+The [Publish Docker images workflow](../../../.github/workflows/publish-docker.yml)
+runs when a stable GitHub release is published. To publish an existing release,
+run the workflow from `main` with the release tag and its full reviewed commit SHA.
+The tag must resolve to that commit on `main`, and match the tagged `chimera/VERSION`.
+
+Each architecture builds and runs the Docker smoke test on a native GitHub runner.
+The publisher assembles the two tested images for each MariaDB series and writes
+its versioned tag to GHCR with the repository's `GITHUB_TOKEN`. For an existing
+package, grant this repository write access under its Actions access settings.
+On first publication, make the container package public in its GitHub package
+settings so users can pull anonymously. If the final anonymous check fails
+while the package is private, change its visibility and rerun the failed jobs.
+
+The workflow records the published digest in the run summary. A retry accepts
+a tag already at that digest and stops on a different digest. Rerun failed
+jobs within seven days to reuse their tested image archives.
 
 ## Build, test and run on a Mac
 

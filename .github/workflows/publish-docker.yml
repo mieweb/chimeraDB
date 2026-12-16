@@ -1,0 +1,177 @@
+name: Publish Docker images
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published stable release tag (for example v0.1.0)
+        required: true
+        type: string
+      source_sha:
+        description: Full reviewed commit SHA for that tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-release-${{ github.event.release.tag_name || inputs.release_tag }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+  SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
+  IMAGE: ghcr.io/mieweb/chimeradb
+
+jobs:
+  prepare:
+    if: >-
+      github.repository == 'mieweb/chimeraDB' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'release' && !github.event.release.prerelease))
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify the published release, source commit and main ancestry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api "$repo/releases/tags/$RELEASE_TAG" | jq -e '.draft == false and .prerelease == false'
+          [[ "$(gh api "$repo/commits/refs%2Ftags%2F$RELEASE_TAG" --jq .sha)" == "$SOURCE_SHA" ]]
+          [[ "$(gh api "$repo/compare/$SOURCE_SHA...main" --jq .merge_base_commit.sha)" == "$SOURCE_SHA" ]]
+          version=$(gh api -H 'Accept: application/vnd.github.raw+json' "$repo/contents/chimera/VERSION?ref=$SOURCE_SHA")
+          [[ "$RELEASE_TAG" == "v$version" ]]
+
+  build:
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        series: ['10.11', '11.8']
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      SERIES: ${{ matrix.series }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build, test and save the native image
+        run: |
+          image="chimeradb:${RELEASE_TAG#v}-$SERIES-$ARCH"
+          ./chimera/packaging/docker/build.sh --server "$SERIES" --arch "$ARCH" --tag "$image"
+          [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" == "linux/$ARCH" ]]
+          ./chimera/packaging/docker/test.sh --image "$image"
+          ./chimera/packaging/docker/export.sh --server "$SERIES" --arch "$ARCH" --output "$RUNNER_TEMP/export"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: docker-${{ matrix.series }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/export/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        series: ['10.11', '11.8']
+    env:
+      SERIES: ${{ matrix.series }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: docker-${{ matrix.series }}-*
+          path: images
+      - name: Install regctl v0.12.0
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 -o regctl https://github.com/regclient/regclient/releases/download/v0.12.0/regctl-linux-amd64
+          echo '5d29de7d03b04b50e03d7504bf57430d0d0cb434ffa126989b09960f1b0180e4  regctl' | sha256sum --check
+          chmod +x regctl
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Assemble the two tested images into an OCI index
+        run: |
+          layout="ocidir://$RUNNER_TEMP/layout"
+          for arch in amd64 arm64; do
+            dir="images/docker-$SERIES-$arch"
+            archive="chimeradb-${RELEASE_TAG#v}-$SERIES-$arch.tar.gz"
+            (cd "$dir" && sha256sum --check "$archive.sha256")
+            gzip -dc "$dir/$archive" > "$RUNNER_TEMP/image.tar"
+            regctl image import "$layout:$arch" "$RUNNER_TEMP/image.tar"
+            rm "$RUNNER_TEMP/image.tar"
+          done
+          regctl index create "$layout:release" --ref "$layout:amd64" --ref "$layout:arm64" \
+            --platform linux/amd64 --platform linux/arm64 \
+            --annotation "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --annotation "org.opencontainers.image.revision=$SOURCE_SHA"
+          regctl manifest get "$layout:release" --format raw-body |
+            jq -e '[.manifests[].platform | [.os, .architecture]] | sort == [["linux","amd64"],["linux","arm64"]]'
+      - name: Recheck release state and tag before writing to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api "$repo/releases/tags/$RELEASE_TAG" | jq -e '.draft == false and .prerelease == false'
+          [[ "$(gh api "$repo/commits/refs%2Ftags%2F$RELEASE_TAG" --jq .sha)" == "$SOURCE_SHA" ]]
+          [[ "$(gh api "$repo/compare/$SOURCE_SHA...main" --jq .merge_base_commit.sha)" == "$SOURCE_SHA" ]]
+      - name: Publish and verify the tested digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          layout="ocidir://$RUNNER_TEMP/layout:release"
+          tag="$IMAGE:${RELEASE_TAG#v}-$SERIES"
+          digest=$(regctl manifest head "$layout")
+          printf '%s' "$GH_TOKEN" | regctl registry login ghcr.io -u "$GITHUB_ACTOR" --pass-stdin
+          if existing=$(regctl manifest head "$tag" 2>lookup.err); then
+            if [[ "$existing" != "$digest" ]]; then
+              echo "Refusing to replace $tag at $existing with $digest" >&2
+              exit 1
+            fi
+          else
+            cat lookup.err >&2
+            grep -Fq 'request failed: not found [http 404]' lookup.err
+            regctl image copy "$layout" "$tag"
+          fi
+          [[ "$(regctl manifest head "$tag")" == "$digest" ]]
+          printf '`%s` → `%s@%s`\n' "$tag" "$IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"
+
+  verify-public:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Verify that both release tags are anonymously accessible
+        run: |
+          for series in 10.11 11.8; do
+            tag="$IMAGE:${RELEASE_TAG#v}-$series"
+            docker buildx imagetools inspect "$tag" --raw |
+              jq -e --arg sha "$SOURCE_SHA" '
+                .annotations["org.opencontainers.image.revision"] == $sha and
+                ([.manifests[].platform | [.os, .architecture]] | sort == [["linux","amd64"],["linux","arm64"]])'
+          done
