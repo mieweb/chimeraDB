@@ -7,7 +7,7 @@ case $VERSION_CODENAME in bookworm) series=10.11 ;; trixie) series=11.8 ;; *) ex
 printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
 chmod 755 /usr/sbin/policy-rc.d
 apt-get update
-apt-get install -y --no-install-recommends ca-certificates curl gnupg
+apt-get install -y --no-install-recommends ca-certificates curl gnupg gpgv
 if [[ -n ${CHIMERA_APT_URL:-} ]]; then
   (
     work=$(mktemp -d)
