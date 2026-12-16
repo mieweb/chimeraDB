@@ -27,50 +27,61 @@ the directory for inspection, then restore a known-good backup or move it aside
 before retrying with an empty directory. The marker is removed only after the
 server starts and the ChimeraDB catalog setup succeeds.
 
-## Prepare the tap
+## Install and start
 
-The intended tap is `mieweb/homebrew-chimeradb`. Until it is published, do not
-advertise `brew tap mieweb/chimeradb` as an available installation.
-
-After producing a versioned source archive containing `chimera/`, render both
-formulae with its real SHA-256:
-
-```sh
-chimera/packaging/source.sh --ref <tested-commit-or-tag>
-python3 chimera/packaging/homebrew/render-formula.py \
-  --url https://github.com/mieweb/chimeraDB/releases/download/v0.1.0/chimeradb-0.1.0.tar.gz \
-  --source-archive chimera/packaging/dist/source/chimeradb-0.1.0.tar.gz \
-  --sha256 <archive-sha256> --output /path/to/homebrew-chimeradb/Formula
-```
-
-`source.sh` archives committed files only and writes the archive, SHA-256 and
-commit metadata under `chimera/packaging/dist/source/`. Use that archive's
-checksum and eventual published URL when generating release formulae.
-
-The generator verifies the local archive against the supplied checksum and reads
-`chimera/VERSION` inside that archive, even when the checkout is at a different
-version. The output belongs in the tap repository.
-Do not publish placeholder checksums. The source URL and checksum must be updated
-together for each release. The MariaDB source resource uses the trusted URL and
-checksum from the corresponding Homebrew formula at build time, and `build.sh`
-rejects a mismatch against the installed server.
-
-Once the tap is published and formula tests pass:
+Add the [public ChimeraDB tap](https://github.com/mieweb/homebrew-chimeradb).
 
 ```sh
 brew tap mieweb/chimeradb
-brew install chimeradb
-brew services start chimeradb
-chimeradb status
-brew test chimeradb
 ```
 
-For 10.11 substitute `chimeradb@10.11` in the install, services and test commands.
-After MariaDB upgrades, run `brew reinstall chimeradb` and restart the ChimeraDB
-service. The service refuses to load a plugin built for a different MariaDB patch
-version or resolved keg, including a Homebrew revision bump with the same upstream
-version. Stop the service before uninstalling. Configuration and data are preserved;
-no plugin directive is inserted into global `my.cnf` or another formula's config.
+If Homebrew requires trust, review both formulae in the tap and authorize them
+before installation. Homebrew can load the sibling formula when checking conflicts.
+
+```sh
+brew trust --formula mieweb/chimeradb/chimeradb mieweb/chimeradb/chimeradb@10.11
+```
+
+Install, start and test the MariaDB 11.8 formula. Check the configured ports
+before starting the service if another database is already running.
+
+```sh
+brew install mieweb/chimeradb/chimeradb
+brew services start mieweb/chimeradb/chimeradb
+```
+
+The start command returns while launchd initializes the database. Give it a
+few seconds, then check readiness. If the server is unreachable or setup is
+still in progress, wait a few seconds and rerun `chimeradb status`.
+
+```sh
+chimeradb status
+brew test mieweb/chimeradb/chimeradb
+```
+
+For MariaDB 10.11, use `mieweb/chimeradb/chimeradb@10.11` in the install,
+service and test commands. After a MariaDB upgrade, reinstall the selected
+ChimeraDB formula and restart its service to rebuild the plugin against the
+new server keg. Configuration and data are preserved. The service checks the
+exact MariaDB keg, including its Homebrew revision, before loading the plugin.
+
+## Prepare the tap
+
+To render the two source formulae manually, use the release archive and its
+published SHA-256. [Source archive, checksum and commit record](https://github.com/mieweb/chimeraDB/releases/tag/v0.1.0)
+
+```sh
+python3 chimera/packaging/homebrew/render-formula.py \
+  --url https://github.com/mieweb/chimeraDB/releases/download/v0.1.0/chimeradb-0.1.0.tar.gz \
+  --source-archive /path/to/chimeradb-0.1.0.tar.gz \
+  --sha256 32e5100a220b5329d5a9f4505878043d5a734e2524c25f07d9110276ecbba919 \
+  --output /path/to/homebrew-chimeradb/Formula
+```
+
+The generator verifies the archive's SHA-256 and reads its embedded
+`chimera/VERSION`. The MariaDB source resource uses the dependency formula's
+URL and checksum. The build script checks the source version against the
+installed server.
 
 ## Tag-driven publication
 
@@ -82,12 +93,9 @@ same workflow from `main` with its tag. Existing assets are checked before
 missing files are uploaded. If the published gzip compression differs, the
 workflow keeps its bytes after verifying the uncompressed archive against Git.
 
-For initial setup, create the public `mieweb/homebrew-chimeradb` repository
-with default branch `main` and copy
-[`update-formulae.yml`](tap/.github/workflows/update-formulae.yml) into its
-`.github/workflows/` directory. Enable Actions, then run **update released
-formulae** from `main` with the published tag. The same workflow checks the
-latest published release every six hours. It verifies the archive, checksum,
+The [tap update workflow](https://github.com/mieweb/homebrew-chimeradb/actions/workflows/update-formulae.yml)
+checks the latest published release every six hours. Maintainers can also run
+**update released formulae** from the tap's `main` branch with a release tag. It verifies the archive, checksum,
 and commit record using public downloads, and uses the tagged renderer and
 template to generate both formulae. Two macOS runners install and test them
 before the tap commits the update. A rerun at the same version verifies the
@@ -96,8 +104,8 @@ existing formulae. A newer version is required to replace them.
 Each workflow uses its own repository's `GITHUB_TOKEN`. The tap's final job
 requires permission to fast-forward `main` under its branch rules. A concurrent
 branch change causes the push to fail safely. Rerun the workflow to use the
-new tip. Once the initial workflow passes, test installation from the public
-tap using the commands above.
+new tip. The upstream [workflow template](tap/.github/workflows/update-formulae.yml)
+tracks the workflow installed in the tap.
 
 ## Development validation without installing another server
 

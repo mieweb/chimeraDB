@@ -5,8 +5,8 @@ Owned by [release-plan.md](../../release-plan.md) (M9).
 
 | Directory | What anchors it |
 |---|---|
-| [docker/](docker/README.md) | Runtime image and Compose for Mac arm64 and Intel Linux, plus the Debian development environment. |
-| [homebrew/](homebrew/README.md) | Source-only formula generation, a dedicated macOS service and staged install checks. |
+| [docker/](docker/README.md) | Public GHCR images and Compose for Apple Silicon and Intel Linux, plus the Debian development environment. |
+| [homebrew/](homebrew/README.md#install-and-start) | Public `mieweb/chimeradb` tap, source-built formulae and dedicated macOS service. |
 | [apt/](apt/README.md#install-or-upgrade) | Signed Debian packages for amd64 and migration from the unsigned test feed. |
 | [deb/](deb/README.md) | Debian 12/13 packages, exact server dependencies and install/remove validation. |
 

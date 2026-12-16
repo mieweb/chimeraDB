@@ -176,7 +176,8 @@ environment. Do not install Debian 12 native artifacts into Debian 13.
   verified checksums. Artifacts are in `chimera/packaging/dist/`. The refreshed Mac
   preview is healthy on SQL `127.0.0.1:13306` and Mongo `127.0.0.1:37017`, with its
   persistent volume retained.
-  No public release assets, container manifests or Homebrew tap have been published.
+  These checks used local artifacts. For the published v0.1.0 routes, see
+  the [installation guide](README.md#installation).
 
 **Network acceptance:** native packages bind the Mongo listener to loopback. The
 Docker image explicitly opts into binding within its container, while the supplied
@@ -442,11 +443,10 @@ availability and full-server-build cost assumptions.
 
 ## M9.3 — Homebrew tap
 
-- [ ] **M9.3.1** Publish `github.com/mieweb/homebrew-chimeradb` with verified
-  formulae and source archive checksums, then advertise
-  `brew tap mieweb/chimeradb && brew install chimeradb`. The private local test tap
-  `chimera-local/release-validation` has exercised source installation in CI; it is
-  not a public distribution. Bare `brew install chimeradb` is not promised today.
+- [x] **M9.3.1** Publish both source formulae in the
+  [public Homebrew tap](https://github.com/mieweb/homebrew-chimeradb). Each
+  formula pins the SHA-256 of the v0.1.0 release archive.
+  [Install and test a formula](chimera/packaging/homebrew/README.md#install-and-start).
 - [x] **M9.3.2** Depend explicitly on Homebrew's versioned server formulae:
   `chimeradb` uses `mariadb@11.8`, and `chimeradb@10.11` uses `mariadb@10.11`.
   The generator takes the exact dependency source URL/checksum from Homebrew,
@@ -465,17 +465,18 @@ availability and full-server-build cost assumptions.
   This verifies mismatch protection, not migration to a different MariaDB server.
 - [x] **M9.3.4** Source-only formula installation is implemented and has succeeded
   for both series on clean CI runners. No bottles are published or required.
-- [ ] **M9.3.5** Add tag-driven tap updates. The canonical template and renderer
-  live in [homebrew/](chimera/packaging/homebrew/); a release must render the real
-  source URL/checksum and update the separate tap repository. This automation is
-  not implemented or published yet.
+- [x] **M9.3.5** Update the tap from published stable tags. The upstream workflow
+  attaches the verified source archive, checksum and commit record. The tap checks
+  for releases every six hours or on manual dispatch, renders the formulae, and
+  tests both on macOS before publishing a change.
+  [Homebrew release workflows](chimera/packaging/homebrew/README.md#tag-driven-publication).
 
 > **Homebrew toolchain status (2026-10-04):** the stale CLT installation was removed
 > and Homebrew's minimum-toolchain check now passes with full Xcode 27 selected.
 > Both formulae pass actual source installation and isolated runtime tests on this
 > Mac against MariaDB 10.11.19 and 11.8.9. Clean CI also passes source installation,
 > formula tests and the complete service/lifecycle checks for both series. The
-> earlier staging-only limitation is resolved; publication of the tap remains open.
+> earlier staging-only limitation was resolved by these checks.
 
 ---
 
@@ -487,10 +488,10 @@ availability and full-server-build cost assumptions.
   explicitly enables its non-loopback listener. Images build and pass runtime
   acceptance for both series and architectures through OrbStack. The final native
   Linux CI matrix also passes all four combinations with the fresh-ping fix.
-  Multi-architecture manifest publication is a separate, uncompleted gate.
-- [ ] **M9.4.2** Publish the verified images and multi-architecture manifest under
-  `mieweb/chimeradb`, then advertise that registry reference. Current artifacts are
-  local `chimeradb:0.1.0-<series>-<arch>` images, not published pulls.
+- [x] **M9.4.2** Publish the verified multi-architecture images
+  `ghcr.io/mieweb/chimeradb:0.1.0-10.11` and
+  `ghcr.io/mieweb/chimeradb:0.1.0-11.8`. Each tag selects the native Linux
+  image for arm64 or amd64. [GHCR package](https://github.com/mieweb/chimeraDB/pkgs/container/chimeradb).
 - [x] **M9.4.3** The packaged image passes the driver/SQL party trick, raw-SQL change
   stream, oplog, gateway-isolation, graceful-stop and replacement-container
   persistence tests for all four combinations. No source tree is present in the
@@ -548,7 +549,7 @@ At code commit `5f78542`, all eight jobs in
 [package run 37214386998](https://github.com/mieweb/chimeraDB/actions/runs/37214386998)
 passed and the run succeeded; the separate
 [test run 37214387046](https://github.com/mieweb/chimeraDB/actions/runs/37214387046)
-succeeded. Tag-driven publication remains a separate gate.
+succeeded. Release publishing is tracked under M9.6.3.
 
 - [ ] **M9.6.1** Extend `test.yml` to the full M0–M7 development pyramid for both
   series on Linux. The existing native amd64/arm64 hygiene and unit jobs do not
@@ -562,10 +563,11 @@ succeeded. Tag-driven publication remains a separate gate.
   stale-keg rejection, real drivers and reinstall/config/data persistence pass.
   The subsequent `d7bd90e` run passes all nine jobs, adding Debian 13/11.8 amd64
   installation and package revision upgrade to the matrix.
-- [ ] **M9.6.3** Implement `release.yml`: on tag, publish `.deb`s and corresponding
-  source to GitHub Releases, push the Docker manifest, and update the public tap.
-  None of these public release steps has run. Plain downloadable packages come
-  first; an APT repository and signing-key management remain a separate decision.
+- [ ] **M9.6.3** Attach standalone Debian packages to GitHub Releases.
+  The v0.1.0 release supplies the source archive, checksum and commit record.
+  Docker images are published to GHCR, source formulae through the public
+  Homebrew tap, and Debian packages through the signed APT repository.
+  [Published install routes](README.md#installation).
 - [x] **M9.6.4** Use native CI runners and thin script wrappers. Both Linux workflows
   select `ubuntu-24.04-arm` for arm64 and `ubuntu-24.04` for amd64;
   `package.yml` uses `macos-15` for Homebrew. Scripts are the shared local/CI entry
