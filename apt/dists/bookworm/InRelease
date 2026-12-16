@@ -1,0 +1,32 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Origin: ChimeraDB
+Label: ChimeraDB
+Suite: bookworm
+Codename: bookworm
+Date: Wed, 16 Dec 2026 09:46:37 +0000
+Architectures: amd64
+Components: main
+Acquire-By-Hash: yes
+Description: ChimeraDB for Debian bookworm
+SHA256:
+ 92f85c8faa9f327b7198aa2e98a62eccaea25146b7da90fd7a265e528444d461             1410 chimeradb.json
+ d38657dbb40becbf8a28c914677375501a289ea05564d7cd393dd54c52485dde             4002 main/binary-amd64/Packages
+ c73cdf5a4f3bd680e9a6c18763eef1f8d4b7a56b37d0d81c5e91aad25ac31dc3             1425 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEE2BdhJbgXZs9Dh3A/KbhJjDymCcoFAmsiXf0ACgkQKbhJjDym
+CcrEpw/+LqeSCzIuZ0qkmy5t/FQvtONFiLMrRcN+GzmMKSS0JSlBDUYM34oBesDy
+eKcSDkc/oHKHkXLCWQfEsXi5gb2K86ctIdlUtrpn1pAcrx/Rel0bjY7MRwhQesyh
+4D7gwgvSB01vCA+DqJGfho6+UdijN71HCGOBsxYeajBm5ZqBnn5FI/tpNRoHQ8B+
+JOrHrtfkGBPtM2fhBGYrftampxo4/TuNswg66EwHxRPED9mwhUhwle1I0JLpo6Ew
+Qamzjw5OLn1H0LjgVxsHDGOD/hj4IhjLjojpEgGYJB0DXZfESx+jvcInbaLZYXNH
+y6l7hv11SqzTqwTR+5UdijCWjEYxn8fAowmlq7gpVMQSGjDuYjvfVaNS4p7Yv7nE
+DPzBAuSu4Lii9DmdLGzupJcK6HQRh30ACqdOstRjZKXHzK2OfyCwdd0pAlPdl+Mu
+LxykTwdzpSaLW8toqC0QC6rTa5jIJjfJKdLaocxDXDBcs2smq5mNN7kIgkUWohaL
+IdI6R5mDNioRCqNstUN4nhbc86CxaMue19VNP1JszJ6Q3mymFwWSxfhS7hLGOrpO
+pB2jYMzct+4YB+HyONuf25M3zoD4+IX9/cSJwKTH0BDUK0fGuEtfx4PJ4kBptf3a
+gfeok3pDhfiXyHnQ9fFZ+SAAwSupX3jib4UvUugF45XxbXywib0=
+=PqD5
+-----END PGP SIGNATURE-----

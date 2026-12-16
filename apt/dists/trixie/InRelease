@@ -1,0 +1,32 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Origin: ChimeraDB
+Label: ChimeraDB
+Suite: trixie
+Codename: trixie
+Date: Wed, 16 Dec 2026 09:46:37 +0000
+Architectures: amd64
+Components: main
+Acquire-By-Hash: yes
+Description: ChimeraDB for Debian trixie
+SHA256:
+ 17109f5dcd9e6f869253eacc155e7dd00bc101e4a04b451d0d806ee01939b6cb             1397 chimeradb.json
+ 2f5712b82e5f1733d22132e17c30b9a2e0d774852ca8679e897df2ce98dfeb37             4008 main/binary-amd64/Packages
+ 5fb87facba525b4e4561cf1e26f368f933713a7c5630f24fa38b5b1dac75b650             1432 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEE2BdhJbgXZs9Dh3A/KbhJjDymCcoFAmsiXf0ACgkQKbhJjDym
+Ccqwug/+IuM9f/5zbDMHhBCkdarU9Pw5B4Cjo/6FdcH1BrS/7HfGv7aLkmHOEiNo
+6zQE7/l8oQE8GXHAzenC+OMs9hPhQ7wqUP/pfTF9GuuYS4Dc6mE4sIH2awdbX7b2
+guAVvuG9+QmiJfxhlgABvPrixi0ZFv/bsueCeuKUn1bJx+THJnNeipUc37AkFvb1
+pA3d4KPSeQB0CscWLL+NhtSCouDSanIPufxfu35CkiMm9/a5iDSwhhaTp0CzJnbl
+CelSDzfQxVPo0AAcgu4V36V6agN9uNRSGfSlh9tfI5jyj/VSNjwMIPukHqkYTrKU
+RAAByh+srs+4YJDAWgzolyXagEYxz+0niNkYuyn3f+I3BMGozcFjSfKOhabG/4iZ
+z5Wz4UGN1jdq8r5iyeb1mCk2GVpllfNiARe19rVKzL78I9WWh87t/1NxCNI8wWZA
+yzLGl66naKmigelTYwSoLsVg5HMyPpOQJIS106E+Vy8XfiEslZ8V9OiHgJCCIWvY
+jJyaG5HMafTsRuafqceZjxTEUKkkJzEBG7TwM/iHB0bd+Bt697lhPDW5swyLQFCW
+2ZBmGK7JWfszq+2ddHW8HcZzvaUK+sV5t5DXdjOwyXUXxnQ9/OGMTtR9OJ33PMgn
+DoVwe6l9e48OkQ+EnRTve4GuIKv6XGzg+GPb/3ux3kcoYSasiDw=
+=Akeo
+-----END PGP SIGNATURE-----

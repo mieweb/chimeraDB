@@ -1,0 +1,82 @@
+Package: chimeradb
+Version: 0.1.0-4
+Architecture: all
+Maintainer: ChimeraDB contributors <support@mieweb.com>
+Installed-Size: 9
+Depends: chimeradb-common (= 0.1.0-4), chimeradb-plugin (= 0.1.0-4)
+Filename: pool/trixie/0.1.0-4/chimeradb_0.1.0-4_all.deb
+Size: 2100
+MD5sum: 9d4fe70d05827853e0627137ff98aba5
+SHA1: 9430272f011bd92060130623586e758f4abcc8ce
+SHA256: 1f418b7180399ba92b64153f52d9caaa3cf1e6369391ec3f9fa265dc40d2037a
+Section: database
+Priority: optional
+Homepage: https://github.com/mieweb/chimeraDB
+Description: Mongo-compatible access to MariaDB - metapackage
+ Installs ChimeraDB administration commands and a matching server plugin.
+ Select the plugin package for your MariaDB series. The Mongo listener has
+ SCRAM-SHA-256 authentication and is restricted to 127.0.0.1 by default.
+ .
+ MongoDB is a trademark of MongoDB, Inc. MariaDB is a trademark of MariaDB plc.
+ ChimeraDB is an independent project and is not affiliated with, endorsed by, or
+ sponsored by MongoDB, Inc. or MariaDB plc. "MongoDB compatibility" describes
+ wire-protocol interoperability, not provenance.
+
+Package: chimeradb-common
+Source: chimeradb
+Version: 0.1.0-4
+Architecture: amd64
+Maintainer: ChimeraDB contributors <support@mieweb.com>
+Installed-Size: 53
+Depends: libbson-1.0-0t64 (>= 1.30.4), libc6 (>= 2.34), libssl3t64 (>= 3.0.0), bash, mariadb-client, python3
+Replaces: chimeradb-plugin-10.11, chimeradb-plugin-11.8
+Filename: pool/trixie/0.1.0-4/chimeradb-common_0.1.0-4_amd64.deb
+Size: 14508
+MD5sum: 86aa7fc6849bdbb78b83c39f57aeea6c
+SHA1: b99bf0d80fd89b97a21dd7e95c345e5f26a240c3
+SHA256: 47eaa45e457d52794fd17e468c251292d4c8c7b29bd49b5026b10b294a1440d5
+Section: database
+Priority: optional
+Homepage: https://github.com/mieweb/chimeraDB
+Description: Mongo-compatible access to MariaDB - administration and SQL assets
+ ChimeraDB adds a Mongo wire listener and bidirectional document/SQL access to
+ MariaDB. This package provides chimeradb setup, status and start, plus the
+ catalog SQL, compiled Mongo health probe and manual. This administration
+ package can connect to a remote server without a local plugin or server.
+ The Mongo listener requires SCRAM-SHA-256 authentication and defaults to loopback.
+ .
+ MongoDB is a trademark of MongoDB, Inc. MariaDB is a trademark of MariaDB plc.
+ ChimeraDB is an independent project and is not affiliated with, endorsed by, or
+ sponsored by MongoDB, Inc. or MariaDB plc. "MongoDB compatibility" describes
+ wire-protocol interoperability, not provenance.
+
+Package: chimeradb-plugin-11.8
+Source: chimeradb
+Version: 0.1.0-4
+Architecture: amd64
+Maintainer: ChimeraDB contributors <support@mieweb.com>
+Installed-Size: 603
+Depends: libbson-1.0-0t64 (>= 1.30.4), libc6 (>= 2.38), libgcc-s1 (>= 3.0), libssl3t64 (>= 3.0.0), libstdc++6 (>= 13.1), chimeradb-common (= 0.1.0-4), mariadb-server (= 1:11.8.9+ds-0+deb13u1)
+Conflicts: chimeradb-plugin
+Replaces: chimeradb-plugin
+Provides: chimeradb-plugin (= 0.1.0-4)
+Filename: pool/trixie/0.1.0-4/chimeradb-plugin-11.8_0.1.0-4_amd64.deb
+Size: 202148
+MD5sum: 613fddc156cb2d79165c30adae852b80
+SHA1: e53b3b74b4fd3b3231299a18cac357881ba625d0
+SHA256: 062e026d0976b877c0b77fb2ba23c22b70c29b945d6dedd5c1732edb9eb67d3a
+Section: database
+Priority: optional
+Homepage: https://github.com/mieweb/chimeraDB
+Description: Mongo-compatible access to MariaDB 11.8 - server plugin
+ The chimera_mongo plugin is built against exactly the MariaDB package named
+ in Depends. Rebuild this plugin when upgrading that server package: its SQL
+ gateway accesses server internals. The Mongo listener requires authentication
+ and binds to 127.0.0.1:27017 by default. Run chimeradb setup after restarting
+ MariaDB; installing this package never connects to or modifies a database.
+ .
+ MongoDB is a trademark of MongoDB, Inc. MariaDB is a trademark of MariaDB plc.
+ ChimeraDB is an independent project and is not affiliated with, endorsed by, or
+ sponsored by MongoDB, Inc. or MariaDB plc. "MongoDB compatibility" describes
+ wire-protocol interoperability, not provenance.
+

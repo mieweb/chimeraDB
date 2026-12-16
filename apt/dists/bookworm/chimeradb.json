@@ -1,0 +1,39 @@
+{
+  "architecture": "amd64",
+  "mariadb_series": "10.11",
+  "package_sets": [
+    {
+      "build_info": "ChimeraDB: 0.1.0-4\nMariaDB package: 1:10.11.19-0+deb12u1\nMariaDB series: 10.11\nArchitecture: amd64\nDistribution: Debian 12 (bookworm)\nSOURCE_DATE_EPOCH: 1797413546\n",
+      "packages": [
+        {
+          "architecture": "amd64",
+          "filename": "pool/bookworm/0.1.0-4/chimeradb-common_0.1.0-4_amd64.deb",
+          "package": "chimeradb-common",
+          "sha256": "e990e621d93d09b294093af20c9f87886dbc42e77219a3cc1ae80aa77c459f82",
+          "size": 14504,
+          "version": "0.1.0-4"
+        },
+        {
+          "architecture": "amd64",
+          "filename": "pool/bookworm/0.1.0-4/chimeradb-plugin-10.11_0.1.0-4_amd64.deb",
+          "package": "chimeradb-plugin-10.11",
+          "sha256": "f3888c2e972b61d24ceadd3e87494f0c2cd81db661869d4e0ab4c1ea8f6e4df6",
+          "size": 180636,
+          "version": "0.1.0-4"
+        },
+        {
+          "architecture": "all",
+          "filename": "pool/bookworm/0.1.0-4/chimeradb_0.1.0-4_all.deb",
+          "package": "chimeradb",
+          "sha256": "48179b6bf8bfe6ca70969e8c480a94fa15001a34c51d96abe0d89886cc493c52",
+          "size": 2100,
+          "version": "0.1.0-4"
+        }
+      ],
+      "source_ref": "978fb909d683a1a0e2440bfb8b5e77915fabd36c",
+      "version": "0.1.0-4"
+    }
+  ],
+  "schema": 1,
+  "suite": "bookworm"
+}

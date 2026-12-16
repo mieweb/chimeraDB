@@ -1,0 +1,82 @@
+Package: chimeradb
+Version: 0.1.0-4
+Architecture: all
+Maintainer: ChimeraDB contributors <support@mieweb.com>
+Installed-Size: 9
+Depends: chimeradb-common (= 0.1.0-4), chimeradb-plugin (= 0.1.0-4)
+Filename: pool/bookworm/0.1.0-4/chimeradb_0.1.0-4_all.deb
+Size: 2100
+MD5sum: 169b043f7897cf3c5ed1ebe7d5b64ba3
+SHA1: 49fbb98bc662fbed3cfe3ce5721e806ab527af96
+SHA256: 48179b6bf8bfe6ca70969e8c480a94fa15001a34c51d96abe0d89886cc493c52
+Section: database
+Priority: optional
+Homepage: https://github.com/mieweb/chimeraDB
+Description: Mongo-compatible access to MariaDB - metapackage
+ Installs ChimeraDB administration commands and a matching server plugin.
+ Select the plugin package for your MariaDB series. The Mongo listener has
+ SCRAM-SHA-256 authentication and is restricted to 127.0.0.1 by default.
+ .
+ MongoDB is a trademark of MongoDB, Inc. MariaDB is a trademark of MariaDB plc.
+ ChimeraDB is an independent project and is not affiliated with, endorsed by, or
+ sponsored by MongoDB, Inc. or MariaDB plc. "MongoDB compatibility" describes
+ wire-protocol interoperability, not provenance.
+
+Package: chimeradb-common
+Source: chimeradb
+Version: 0.1.0-4
+Architecture: amd64
+Maintainer: ChimeraDB contributors <support@mieweb.com>
+Installed-Size: 53
+Depends: libbson-1.0-0 (>= 1.23.1), libc6 (>= 2.34), libssl3 (>= 3.0.0), bash, mariadb-client, python3
+Replaces: chimeradb-plugin-10.11, chimeradb-plugin-11.8
+Filename: pool/bookworm/0.1.0-4/chimeradb-common_0.1.0-4_amd64.deb
+Size: 14504
+MD5sum: 303667df5e0929305013798d1e4f0b32
+SHA1: b0a13988c55cfd988ce50b5ded7f7bdf23bed3e9
+SHA256: e990e621d93d09b294093af20c9f87886dbc42e77219a3cc1ae80aa77c459f82
+Section: database
+Priority: optional
+Homepage: https://github.com/mieweb/chimeraDB
+Description: Mongo-compatible access to MariaDB - administration and SQL assets
+ ChimeraDB adds a Mongo wire listener and bidirectional document/SQL access to
+ MariaDB. This package provides chimeradb setup, status and start, plus the
+ catalog SQL, compiled Mongo health probe and manual. This administration
+ package can connect to a remote server without a local plugin or server.
+ The Mongo listener requires SCRAM-SHA-256 authentication and defaults to loopback.
+ .
+ MongoDB is a trademark of MongoDB, Inc. MariaDB is a trademark of MariaDB plc.
+ ChimeraDB is an independent project and is not affiliated with, endorsed by, or
+ sponsored by MongoDB, Inc. or MariaDB plc. "MongoDB compatibility" describes
+ wire-protocol interoperability, not provenance.
+
+Package: chimeradb-plugin-10.11
+Source: chimeradb
+Version: 0.1.0-4
+Architecture: amd64
+Maintainer: ChimeraDB contributors <support@mieweb.com>
+Installed-Size: 515
+Depends: libbson-1.0-0 (>= 1.23.1), libc6 (>= 2.34), libgcc-s1 (>= 3.0), libssl3 (>= 3.0.0), libstdc++6 (>= 11), chimeradb-common (= 0.1.0-4), mariadb-server (= 1:10.11.19-0+deb12u1)
+Conflicts: chimeradb-plugin
+Replaces: chimeradb-plugin
+Provides: chimeradb-plugin (= 0.1.0-4)
+Filename: pool/bookworm/0.1.0-4/chimeradb-plugin-10.11_0.1.0-4_amd64.deb
+Size: 180636
+MD5sum: 89434da153df1f82ad13af1c6fbb42b6
+SHA1: 8a02cc07595ebbf2f6875a9c8c94b0e5f641dca9
+SHA256: f3888c2e972b61d24ceadd3e87494f0c2cd81db661869d4e0ab4c1ea8f6e4df6
+Section: database
+Priority: optional
+Homepage: https://github.com/mieweb/chimeraDB
+Description: Mongo-compatible access to MariaDB 10.11 - server plugin
+ The chimera_mongo plugin is built against exactly the MariaDB package named
+ in Depends. Rebuild this plugin when upgrading that server package: its SQL
+ gateway accesses server internals. The Mongo listener requires authentication
+ and binds to 127.0.0.1:27017 by default. Run chimeradb setup after restarting
+ MariaDB; installing this package never connects to or modifies a database.
+ .
+ MongoDB is a trademark of MongoDB, Inc. MariaDB is a trademark of MariaDB plc.
+ ChimeraDB is an independent project and is not affiliated with, endorsed by, or
+ sponsored by MongoDB, Inc. or MariaDB plc. "MongoDB compatibility" describes
+ wire-protocol interoperability, not provenance.
+

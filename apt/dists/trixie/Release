@@ -1,0 +1,13 @@
+Origin: ChimeraDB
+Label: ChimeraDB
+Suite: trixie
+Codename: trixie
+Date: Wed, 16 Dec 2026 09:46:37 +0000
+Architectures: amd64
+Components: main
+Acquire-By-Hash: yes
+Description: ChimeraDB for Debian trixie
+SHA256:
+ 17109f5dcd9e6f869253eacc155e7dd00bc101e4a04b451d0d806ee01939b6cb             1397 chimeradb.json
+ 2f5712b82e5f1733d22132e17c30b9a2e0d774852ca8679e897df2ce98dfeb37             4008 main/binary-amd64/Packages
+ 5fb87facba525b4e4561cf1e26f368f933713a7c5630f24fa38b5b1dac75b650             1432 main/binary-amd64/Packages.gz

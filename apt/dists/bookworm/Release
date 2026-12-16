@@ -1,0 +1,13 @@
+Origin: ChimeraDB
+Label: ChimeraDB
+Suite: bookworm
+Codename: bookworm
+Date: Wed, 16 Dec 2026 09:46:37 +0000
+Architectures: amd64
+Components: main
+Acquire-By-Hash: yes
+Description: ChimeraDB for Debian bookworm
+SHA256:
+ 92f85c8faa9f327b7198aa2e98a62eccaea25146b7da90fd7a265e528444d461             1410 chimeradb.json
+ d38657dbb40becbf8a28c914677375501a289ea05564d7cd393dd54c52485dde             4002 main/binary-amd64/Packages
+ c73cdf5a4f3bd680e9a6c18763eef1f8d4b7a56b37d0d81c5e91aad25ac31dc3             1425 main/binary-amd64/Packages.gz

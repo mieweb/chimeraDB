@@ -1,0 +1,39 @@
+{
+  "architecture": "amd64",
+  "mariadb_series": "11.8",
+  "package_sets": [
+    {
+      "build_info": "ChimeraDB: 0.1.0-4\nMariaDB package: 1:11.8.9+ds-0+deb13u1\nMariaDB series: 11.8\nArchitecture: amd64\nDistribution: Debian 13 (trixie)\nSOURCE_DATE_EPOCH: 1797413546\n",
+      "packages": [
+        {
+          "architecture": "amd64",
+          "filename": "pool/trixie/0.1.0-4/chimeradb-common_0.1.0-4_amd64.deb",
+          "package": "chimeradb-common",
+          "sha256": "47eaa45e457d52794fd17e468c251292d4c8c7b29bd49b5026b10b294a1440d5",
+          "size": 14508,
+          "version": "0.1.0-4"
+        },
+        {
+          "architecture": "amd64",
+          "filename": "pool/trixie/0.1.0-4/chimeradb-plugin-11.8_0.1.0-4_amd64.deb",
+          "package": "chimeradb-plugin-11.8",
+          "sha256": "062e026d0976b877c0b77fb2ba23c22b70c29b945d6dedd5c1732edb9eb67d3a",
+          "size": 202148,
+          "version": "0.1.0-4"
+        },
+        {
+          "architecture": "all",
+          "filename": "pool/trixie/0.1.0-4/chimeradb_0.1.0-4_all.deb",
+          "package": "chimeradb",
+          "sha256": "1f418b7180399ba92b64153f52d9caaa3cf1e6369391ec3f9fa265dc40d2037a",
+          "size": 2100,
+          "version": "0.1.0-4"
+        }
+      ],
+      "source_ref": "978fb909d683a1a0e2440bfb8b5e77915fabd36c",
+      "version": "0.1.0-4"
+    }
+  ],
+  "schema": 1,
+  "suite": "trixie"
+}
