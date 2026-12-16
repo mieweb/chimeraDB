@@ -20,6 +20,10 @@ lists published versions.
 
 ## Start with Docker Compose
 
+On Linux, use Docker Engine 28.0.0 or later when relying on loopback port
+isolation. With older engines, other hosts on the same network segment can
+reach ports published to localhost. [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/)
+
 From the repository root, open Bash with Docker running. On a Mac using zsh,
 run `bash` first. Choose **one** image for this Compose project in that shell.
 
@@ -28,7 +32,9 @@ run `bash` first. Choose **one** image for this Compose project in that shell.
 | 11.8 | `export CHIMERA_IMAGE=ghcr.io/mieweb/chimeradb:0.1.0-11.8` |
 | 10.11 | `export CHIMERA_IMAGE=ghcr.io/mieweb/chimeradb:0.1.0-10.11` |
 
-An explicitly selected local build also works. When restarting an existing
+If you already exported a locally built image, skip the release-image table.
+Use `up -d --wait --pull never` in the startup block to use only that local image.
+When restarting an existing
 volume, select its original project and MariaDB series. Both images use the
 project's `data` volume.
 
