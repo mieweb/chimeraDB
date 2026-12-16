@@ -72,6 +72,33 @@ version or resolved keg, including a Homebrew revision bump with the same upstre
 version. Stop the service before uninstalling. Configuration and data are preserved;
 no plugin directive is inserted into global `my.cnf` or another formula's config.
 
+## Tag-driven publication
+
+On a stable GitHub release, **publish Homebrew release source** attaches the
+archive produced by `chimera/packaging/source.sh`, its SHA-256 checksum, and
+the source commit record. The tag must match `chimera/VERSION` and point to a
+commit reachable from `main`. To backfill an existing release, dispatch the
+same workflow from `main` with its tag. Existing assets are checked before
+missing files are uploaded. If the published gzip compression differs, the
+workflow keeps its bytes after verifying the uncompressed archive against Git.
+
+For initial setup, create the public `mieweb/homebrew-chimeradb` repository
+with default branch `main` and copy
+[`update-formulae.yml`](tap/.github/workflows/update-formulae.yml) into its
+`.github/workflows/` directory. Enable Actions, then run **update released
+formulae** from `main` with the published tag. The same workflow checks the
+latest published release every six hours. It verifies the archive, checksum,
+and commit record using public downloads, and uses the tagged renderer and
+template to generate both formulae. Two macOS runners install and test them
+before the tap commits the update. A rerun at the same version verifies the
+existing formulae. A newer version is required to replace them.
+
+Each workflow uses its own repository's `GITHUB_TOKEN`. The tap's final job
+requires permission to fast-forward `main` under its branch rules. A concurrent
+branch change causes the push to fail safely. Rerun the workflow to use the
+new tip. Once the initial workflow passes, test installation from the public
+tap using the commands above.
+
 ## Development validation without installing another server
 
 Existing supported MariaDB source builds can validate the identical build and
