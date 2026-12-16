@@ -18,7 +18,29 @@ itself.
 
 ## Installation
 
-ChimeraDB `0.1.0-4` is available through signed APT packages for **amd64**
+**Docker on Apple Silicon or Intel.** Pull the MariaDB series you want. Docker
+selects `linux/arm64` or `linux/amd64` automatically for either tag.
+
+```sh
+docker pull ghcr.io/mieweb/chimeradb:0.1.0-11.8
+```
+
+For MariaDB 10.11, use `ghcr.io/mieweb/chimeradb:0.1.0-10.11`. The Compose
+guide shows how to set both initial passwords, start the database, and keep
+its data in a named volume. [Run ChimeraDB with Docker](chimera/packaging/docker/README.md)
+
+**Homebrew on macOS.** Install from the public tap. The default formula builds
+against MariaDB 11.8.
+
+```sh
+brew tap mieweb/chimeradb
+brew install mieweb/chimeradb/chimeradb
+```
+
+For MariaDB 10.11, install `mieweb/chimeradb/chimeradb@10.11`.
+[Formula trust, service startup and verification](chimera/packaging/homebrew/README.md#install-and-start)
+
+**Native Debian.** ChimeraDB `0.1.0-4` is available through signed APT packages for **amd64**
 on Debian 12 (MariaDB 10.11) and Debian 13 (MariaDB 11.8). The install guide
 includes migration from the unsigned `0.1.0-3` test feed. The archive's
 primary signing-key fingerprint is `9F46AA0F96F7CBFFAFAF1D84699C8580E4127399`.
