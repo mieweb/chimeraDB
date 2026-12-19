@@ -64,6 +64,7 @@ public:
 
   // Last server-reported transaction state; does not issue SQL or take locks.
   bool in_transaction() const;
+  bool has_repeatable_read() const;
 
   // The one and only place a Param becomes SQL text. The local connection has
   // no prepared-statement API, so `?` is substituted here using the server's

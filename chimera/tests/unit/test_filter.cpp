@@ -91,7 +91,7 @@ TEST_CASE("dotted and extJSON-typed paths become quoted JSON paths") {
         numeric(R"($."createdAt"."$date"."$numberLong")") + " <= ?");
 }
 
-TEST_CASE("$in and $nin bind every member; empty lists short-circuit") {
+TEST_CASE("$in and $nin bind every member and short-circuit empty lists") {
   auto in = compile(R"({"k": {"$in": ["a", "b"]}})");
   CHECK(in.sql == scalar(R"($."k")") + " IN (?, ?)");
   REQUIRE(in.params.size() == 2);

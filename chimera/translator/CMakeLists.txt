@@ -29,6 +29,8 @@ add_library(chimera_translator STATIC
   src/sort.cpp
   src/sqlguard.cpp
   src/update.cpp
+  src/vector_command.cpp
+  src/vector_search.cpp
 )
 target_include_directories(chimera_translator PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(chimera_translator PUBLIC PkgConfig::BSON)

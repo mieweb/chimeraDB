@@ -742,10 +742,14 @@ Tracked independently of this order:
   Crypto/protocol sources: RFC 5802, RFC 7677 and the public MongoDB driver auth
   and handshake specifications; no MongoDB source was read or copied.
 - **Spun out as projects**, each blocked on its own decision rather than on engineering:
-  vector search [#2](https://github.com/mieweb/chimeraDB/issues/2), `chimerash`
-  [#3](https://github.com/mieweb/chimeraDB/issues/3), `eager` projection automation
-  [#4](https://github.com/mieweb/chimeraDB/issues/4). Ticket texts:
-  [release-plan.md](release-plan.md#tickets--three-m8-items-that-are-their-own-projects).
+  `chimerash` [#3](https://github.com/mieweb/chimeraDB/issues/3) and `eager` projection
+  automation [#4](https://github.com/mieweb/chimeraDB/issues/4). See the
+  [release plan](release-plan.md#tickets--three-m8-items-that-are-their-own-projects).
+- **Vector search [#2](https://github.com/mieweb/chimeraDB/issues/2)** (decided 2026-12-19,
+  [PR #18](https://github.com/mieweb/chimeraDB/pull/18)). Start with exact search
+  in the ChimeraDB plugin on both MariaDB LTS versions. See
+  [T1 in the release plan](release-plan.md#t1--exact-vector-search) for the
+  consistency model and acceptance criteria.
 
 ---
 

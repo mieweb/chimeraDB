@@ -27,3 +27,17 @@ CREATE TABLE IF NOT EXISTS chimera_meta.indexes (
   is_unique  TINYINT(1)   NOT NULL DEFAULT 0,
   PRIMARY KEY (db_name, coll_name, index_name)
 ) ENGINE=InnoDB;
+
+-- Named exact vector search definitions, created lazily by createSearchIndexes.
+-- db_name and coll_name are lowercased when lower_case_table_names is nonzero.
+-- A search scans the collection itself, so this catalog contains no vector data.
+CREATE TABLE IF NOT EXISTS chimera_meta.vector_indexes (
+  db_name     VARBINARY(256) NOT NULL,
+  coll_name   VARBINARY(256) NOT NULL,
+  index_name  VARBINARY(128) NOT NULL,
+  index_id    CHAR(24) CHARACTER SET ascii NOT NULL UNIQUE,
+  vector_path TEXT CHARACTER SET utf8mb4 NOT NULL,
+  dimensions  INT NOT NULL,
+  similarity  VARCHAR(32) CHARACTER SET ascii NOT NULL,
+  PRIMARY KEY (db_name, coll_name, index_name)
+) ENGINE=InnoDB;

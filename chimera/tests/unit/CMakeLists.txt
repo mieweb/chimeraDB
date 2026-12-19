@@ -12,6 +12,8 @@ add_executable(translator_tests
   test_oplog.cpp
   test_changestream.cpp
   test_pipeline.cpp
+  test_vector_command.cpp
+  test_vector_search.cpp
   test_gateway.cpp
 )
 target_link_libraries(translator_tests PRIVATE chimera_translator doctest::doctest)

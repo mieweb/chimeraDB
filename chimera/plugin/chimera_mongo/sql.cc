@@ -171,6 +171,11 @@ bool SqlSession::in_transaction() const {
   return (as_mysql(handle_)->server_status & SERVER_STATUS_IN_TRANS) != 0;
 }
 
+bool SqlSession::has_repeatable_read() const {
+  // SET TRANSACTION can override the session default for just this transaction.
+  return session_thd(handle_)->tx_isolation == ISO_REPEATABLE_READ;
+}
+
 std::string SqlSession::quote(std::string_view text) const {
   return quote_binary(reinterpret_cast<const uint8_t*>(text.data()), text.size());
 }

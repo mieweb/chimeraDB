@@ -12,7 +12,9 @@ namespace {
 
 bson_t view_of(const Value& value) {
   bson_t doc;
-  bson_init_static(&doc, value.get().value.v_doc.data, value.get().value.v_doc.data_len);
+  if (value.type() != BSON_TYPE_DOCUMENT ||
+      !bson_init_static(&doc, value.get().value.v_doc.data, value.get().value.v_doc.data_len))
+    throw type_mismatch("expected an aggregation document");
   return doc;
 }
 
@@ -175,6 +177,7 @@ std::vector<Bson> run_stages(std::vector<Bson> documents, const std::vector<Bson
     }
     if (name == "$project") {
       bson_t spec = view_of(body);
+      if (documents.empty()) project(Bson().get(), &spec);
       for (auto& document : documents) document = project(document.get(), &spec);
     } else if (name == "$sort") {
       bson_t spec = view_of(body);

@@ -79,6 +79,30 @@ coll.update_one({'_id': 2}, {'$set': {'value': 20}})
 assert coll.find_one({'_id': 2})['value'] == 20
 coll.create_index('value')
 coll.drop_index('value_1')
+
+# Search definitions have the same grants as ordinary indexes. A search and
+# its cursor can only read the collection through the authenticated identity.
+vectors = writer.auth_test_allowed.vectors
+vectors.drop()
+vectors.insert_many([{'_id': i, 'v': [1, i]} for i in range(3)])
+definition = {'createSearchIndexes': vectors.name, 'indexes': [{
+    'name': 'emb', 'type': 'vectorSearch', 'definition': {'fields': [
+        {'type': 'vector', 'path': 'v', 'numDimensions': 2, 'similarity': 'cosine'}]}}]}
+search = {'aggregate': vectors.name, 'cursor': {'batchSize': 1}, 'pipeline': [
+    {'$vectorSearch': {'index': 'emb', 'exact': True, 'path': 'v', 'queryVector': [1, 0], 'limit': 3}},
+    {'$project': {'_id': 1}}]}
+rejected('read-only search index creation', lambda: reader.auth_test_allowed.command(definition))
+rejected('cross-database vector search', lambda: writer.auth_test_denied.command(search))
+writer.auth_test_allowed.command(definition)
+rejected('read-only search index drop',
+         lambda: reader.auth_test_allowed.vectors.drop_search_index('emb'))
+page = reader.auth_test_allowed.command(search)['cursor']
+assert page['firstBatch'] == [{'_id': 0}] and page['id'], page
+more = {'getMore': page['id'], 'collection': vectors.name}
+rejected('cross-user vector cursor', lambda: writer.auth_test_allowed.command(more), 43)
+assert reader.auth_test_allowed.command(more)['cursor']['nextBatch'] == [{'_id': 1}, {'_id': 2}]
+vectors.drop()
+
 for label, callback in (
     ('read-only insert', lambda: reader.auth_test_allowed.items.insert_one({'_id': 99})),
     ('read-only update', lambda: reader.auth_test_allowed.items.update_one({'_id': 1}, {'$set': {'value': 0}})),
