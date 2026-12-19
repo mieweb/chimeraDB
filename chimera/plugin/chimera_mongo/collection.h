@@ -2,10 +2,12 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "chimera/bson.h"
+#include "chimera/vector_search.h"
 #include "sql.h"
 
 namespace chimera {
@@ -56,6 +58,8 @@ public:
 
   Value insert(const bson_t* document);
   std::vector<Bson> load(const bson_t* filter) const;
+  // Read one stable snapshot, keeping only a page of SQL rows in memory.
+  void scan_documents(const std::function<void(Bson)>& consume) const;
   uint64_t count(const bson_t* filter) const;
   UpdateOutcome update(const bson_t* filter, const bson_t* update, bool multi, bool upsert);
   uint64_t remove(const bson_t* filter, bool just_one);
@@ -64,12 +68,19 @@ public:
   std::vector<IndexSpec> list_indexes() const;
   bool drop_index(const std::string& name);
 
+  // Search definitions describe how to score a path. There is no second
+  // copy of the vectors or physical MariaDB index to maintain.
+  std::string create_vector_index(const VectorIndex& index);
+  std::optional<VectorIndex> vector_index(const std::string& name) const;
+  bool drop_vector_index(const std::string& name);
+
   const Namespace& ns() const { return ns_; }
 
 private:
   std::string where(const bson_t* filter) const;
   void require_exists() const;
-  std::unique_ptr<SqlSession::TableLock> lock_data(bool writing = false) const;
+  std::unique_ptr<SqlSession::TableLock> lock_data(bool writing = false,
+                                                  bool for_scan = false) const;
   void replace_document(const std::string& encoded_id, const bson_t* document);
 
   SqlSession& sql_;

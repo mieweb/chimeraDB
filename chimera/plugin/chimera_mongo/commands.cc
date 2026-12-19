@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cctype>
+#include <cmath>
+#include <limits>
 #include <optional>
 #include <set>
 
@@ -14,6 +16,7 @@
 #include "chimera/pipeline.h"
 #include "chimera/project.h"
 #include "chimera/sort.h"
+#include "chimera/vector_command.h"
 #include "changestream.h"
 #include "collection.h"
 #include "cursor.h"
@@ -574,7 +577,49 @@ Bson open_change_stream(Ctx& ctx, const std::vector<Bson>& stages) {
   return reply;
 }
 
-enum class AggregateSource { Collection, Sql, ChangeStream };
+// Scores are metadata, not stored fields. An immediate $project can name
+// them before the ordinary aggregation stages take over.
+std::vector<Bson> take_vector_source(Ctx& ctx, std::vector<Bson>& stages) {
+  const auto query = parse_vector_query(stage_operator(stages.front().get()).second.get());
+  stages.erase(stages.begin());
+  std::optional<Value> projection;
+  bson_t spec;
+  if (!stages.empty()) {
+    auto [name, body] = stage_operator(stages.front().get());
+    if (name == "$project") {
+      projection = std::move(body);
+      if (projection->type() != BSON_TYPE_DOCUMENT || !as_view(projection->get(), &spec))
+        throw type_mismatch("$project takes a document");
+      // Invalid projections must fail even when no vectors qualify.
+      project(Bson().get(), &spec, 0.0);
+      stages.erase(stages.begin());
+    }
+  }
+
+  const Namespace ns = ctx.ns();
+  Collection collection(ctx.sql(), ns);
+  std::vector<VectorHit> matches;
+  {
+    // Keep the definition and scan on the same table across concurrent DDL.
+    auto lock = ctx.sql().lock_table(ns.db, ns.collection);
+    const auto index = collection.vector_index(query.index);
+    if (!index) return {};  // mongot returns no hits for an unknown index.
+    if (index->path != query.path) throw bad_value("path is not indexed as a vector");
+    ExactVectorSearch search(*index, query.query_vector.get(), query.limit);
+    collection.scan_documents([&](Bson document) { search.consider(std::move(document)); });
+    matches = search.finish();
+  }
+
+  std::vector<Bson> documents;
+  documents.reserve(matches.size());
+  for (auto& hit : matches) {
+    documents.push_back(projection ? project(hit.document.get(), &spec, hit.score)
+                                   : std::move(hit.document));
+  }
+  return documents;
+}
+
+enum class AggregateSource { Collection, Sql, ChangeStream, VectorSearch };
 
 struct AggregatePipeline {
   std::vector<Bson> stages;
@@ -607,8 +652,22 @@ AggregatePipeline parse_aggregate_pipeline(const Ctx& ctx) {
     const std::string name = stage_operator(parsed.stages.front().get()).first;
     if (name == "$sql") parsed.source = AggregateSource::Sql;
     if (name == "$changeStream") parsed.source = AggregateSource::ChangeStream;
+    if (name == "$vectorSearch") parsed.source = AggregateSource::VectorSearch;
   }
   return parsed;
+}
+
+size_t aggregate_batch_size(const bson_t* body) {
+  // Drivers put this in aggregate.cursor. Also accept the legacy top-level field.
+  bson_t cursor;
+  std::optional<Value> size;
+  if (view_field(body, "cursor", &cursor)) size = field(&cursor, "batchSize");
+  if (!size) size = field(body, "batchSize");
+  if (!size) return kDefaultBatchSize;
+  const double n = value_as_double(size->get());
+  if (!(n >= 0 && n <= std::numeric_limits<int32_t>::max() && std::trunc(n) == n))
+    throw bad_value("cursor.batchSize must be a nonnegative 32-bit integer");
+  return static_cast<size_t>(n);
 }
 
 Bson cmd_aggregate(Ctx& ctx, AggregatePipeline parsed) {
@@ -617,12 +676,13 @@ Bson cmd_aggregate(Ctx& ctx, AggregatePipeline parsed) {
   if (parsed.source == AggregateSource::ChangeStream) {
     return open_change_stream(ctx, stages);
   }
-  for (const auto& stage : stages) {
-    if (stage_operator(stage.get()).first != "$changeStream") continue;
-    throw not_implemented(
-        "$changeStream is only valid as the first pipeline stage (see changestream-plan.md)");
+  for (size_t i = 1; i < stages.size(); ++i) {
+    const auto name = stage_operator(stages[i].get()).first;
+    if (name == "$vectorSearch" || name == "$changeStream")
+      throw not_implemented(name + " is only valid as the first pipeline stage");
   }
 
+  const size_t batch_size = aggregate_batch_size(ctx.body);
   std::vector<Bson> documents;
   std::string ns_text;
   const bool sql_source = parsed.source == AggregateSource::Sql;
@@ -631,6 +691,10 @@ Bson cmd_aggregate(Ctx& ctx, AggregatePipeline parsed) {
     // database rather than a namespace and the cursor is named accordingly.
     documents = run_stages(take_sql_source(ctx, stages), stages);
     ns_text = ctx.db + ".$cmd.aggregate";
+  } else if (parsed.source == AggregateSource::VectorSearch) {
+    ns_text = ctx.ns().text();
+    auto matches = take_vector_source(ctx, stages);
+    documents = run_stages(std::move(matches), stages);
   } else {
     Pipeline plan = split_pipeline(std::move(stages));
     const Namespace ns = ctx.ns();
@@ -644,9 +708,7 @@ Bson cmd_aggregate(Ctx& ctx, AggregatePipeline parsed) {
         plan.stages);
   }
 
-  const int64_t batch_size = number(ctx.body, "batchSize", kDefaultBatchSize);
-  const size_t take =
-      std::min<size_t>(documents.size(), batch_size < 0 ? 0 : static_cast<size_t>(batch_size));
+  const size_t take = std::min(documents.size(), batch_size);
   std::vector<Bson> first;
   first.reserve(take);
   for (size_t i = 0; i < take; ++i) first.push_back(std::move(documents[i]));
@@ -1174,6 +1236,28 @@ Bson cmd_create_indexes(Ctx& ctx) {
   return reply;
 }
 
+Bson cmd_create_search_indexes(Ctx& ctx) {
+  const auto index = parse_vector_index(ctx.body);
+  Collection collection(ctx.sql(), ctx.ns());
+  const std::string id = collection.create_vector_index(index);
+  Bson reply = ok_reply();
+  bson_t created, entry;
+  BSON_APPEND_ARRAY_BEGIN(reply.get(), "indexesCreated", &created);
+  BSON_APPEND_DOCUMENT_BEGIN(&created, "0", &entry);
+  BSON_APPEND_UTF8(&entry, "id", id.c_str());
+  BSON_APPEND_UTF8(&entry, "name", index.name.c_str());
+  bson_append_document_end(&created, &entry);
+  bson_append_array_end(reply.get(), &created);
+  return reply;
+}
+
+Bson cmd_drop_search_index(Ctx& ctx) {
+  const std::string name = parse_drop_search_index(ctx.body);
+  if (!Collection(ctx.sql(), ctx.ns()).drop_vector_index(name))
+    throw index_not_found("search index not found: " + name);
+  return ok_reply();
+}
+
 Bson cmd_drop_indexes(Ctx& ctx) {
   Collection collection(ctx.sql(), ctx.ns());
   const auto before = collection.list_indexes();
@@ -1344,7 +1428,8 @@ Bson dispatch_command(const wire::Request& req, ConnectionState& state) noexcept
     static const std::set<std::string> authorized_commands = {
       "find", "getMore", "killCursors", "count", "aggregate", "distinct", "chimeraSql",
       "insert", "update", "delete", "findAndModify", "findandmodify", "create", "drop",
-      "dropDatabase", "listDatabases", "listCollections", "listIndexes", "createIndexes", "dropIndexes"
+      "dropDatabase", "listDatabases", "listCollections", "listIndexes", "createIndexes",
+      "createSearchIndexes", "dropSearchIndex", "dropIndexes"
     };
     if (!authorized_commands.count(command))
       return error_reply(59, "CommandNotFound", "no such command: '" + command + "'");
@@ -1391,7 +1476,8 @@ Bson dispatch_command(const wire::Request& req, ConnectionState& state) noexcept
     if (command == "create") state.authorize(req.database, argument, SqlSession::Create);
     if (command == "drop") state.authorize(req.database, argument, SqlSession::Drop);
     if (command == "dropDatabase") state.authorize(req.database, "", SqlSession::Drop);
-    if (command == "createIndexes" || command == "dropIndexes")
+    if (command == "createIndexes" || command == "dropIndexes" ||
+        command == "createSearchIndexes" || command == "dropSearchIndex")
       state.authorize(req.database, argument, SqlSession::Alter | SqlSession::Index);
     // listCollections is filtered table by table; never expose internal schemas.
     if (command == "listCollections" && !state.allowed(req.database, "", SqlSession::Select)) {
@@ -1420,6 +1506,8 @@ Bson dispatch_command(const wire::Request& req, ConnectionState& state) noexcept
     if (command == "listCollections") return cmd_list_collections(ctx);
     if (command == "listIndexes") return cmd_list_indexes(ctx);
     if (command == "createIndexes") return cmd_create_indexes(ctx);
+    if (command == "createSearchIndexes") return cmd_create_search_indexes(ctx);
+    if (command == "dropSearchIndex") return cmd_drop_search_index(ctx);
     if (command == "dropIndexes") return cmd_drop_indexes(ctx);
 
     return error_reply(59, "CommandNotFound", "no such command: '" + command + "'");

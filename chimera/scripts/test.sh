@@ -32,6 +32,7 @@ chimera_require_running
 
 note "=== Mongo wire protocol on $SERVER_VERSION ==="
 "$CHIMERA_DIR/scripts/demo-m3.sh" --server "$SERVER_VERSION"
+"$CHIMERA_DIR/scripts/test-vector-search.sh" --server "$SERVER_VERSION"
 
 # The change-stream story from three angles: writes from either door land in the
 # oplog, a `$changeStream` cursor delivers them as events and resumes from a
