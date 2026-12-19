@@ -622,8 +622,8 @@ succeeded. Release publishing is tracked under M9.6.3.
 # Tickets — three M8 items that are their own projects
 
 These three projects come from [the Milestone 8 roadmap](chimeraDB-plan.md#milestone-8--post-v1-roadmap-ordered-2026-08-10-v1-ships-without-any-of-it).
-All three are unscheduled. The initial scope for vector search is settled. T2 and T3
-remain open for discussion.
+Exact vector search is in [PR #18](https://github.com/mieweb/chimeraDB/pull/18).
+T2 and T3 remain open for discussion.
 
 ---
 

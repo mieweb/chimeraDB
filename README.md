@@ -361,11 +361,49 @@ by the storage engine itself — and a MongoDB-compatible front door on top.
 | Wire clients | `mongosh`, legacy `mongo` shell, official drivers (Node, Python, Go, …) |
 | Frameworks | **Meteor 2, 3 and 3.5+** (both reactivity drivers — oplog tailing *and* change streams — first-class targets), Mongoose, raw drivers |
 | Command surface | CRUD (`insert`/`find`/`update`/`delete`/`findAndModify`), cursors incl. **tailable + awaitData**, **change streams** (see below), `count`/`distinct`, index & collection management, aggregation subset (`$match`, `$group`, `$sum`, `$count`, `$project`, `$sort`, `$limit`, `$skip`), sessions |
+| [Exact vector search](#exact-vector-search) | `createSearchIndexes`, `dropSearchIndex` by name, first-stage `$vectorSearch` with `exact: true` and `vectorSearchScore` projection |
 | Storage encoding | MongoDB Extended JSON (canonical) — ObjectId, Date, Timestamp, Decimal128, Binary all round-trip |
 | Explicitly not supported | `$where` (server-side JS), map-reduce, sharding admin |
 
 ChimeraDB advertises exactly what it implements in the `hello` handshake — it
 never lies to a driver about features.
+
+### Exact vector search
+
+On MariaDB 10.11 and 11.8, ChimeraDB can rank documents by cosine similarity,
+Euclidean distance or dot product. This example uses the MongoDB shell to find
+the two closest matches in a collection of three documents.
+
+```js
+db.parts.insertMany([
+  { _id: "a", title: "Bolt",   embedding: [1, 0] },
+  { _id: "b", title: "Nut",    embedding: [0, 1] },
+  { _id: "c", title: "Washer", embedding: [3, 4] }
+])
+db.runCommand({
+  createSearchIndexes: "parts",
+  indexes: [{
+    name: "parts_cosine", type: "vectorSearch",
+    definition: { fields: [
+      { type: "vector", path: "embedding", numDimensions: 2, similarity: "cosine" }
+    ] }
+  }]
+})
+db.parts.aggregate([
+  { $vectorSearch: {
+    index: "parts_cosine", path: "embedding", queryVector: [1, 0], exact: true, limit: 2
+  } },
+  { $project: { _id: 0, title: 1, score: { $meta: "vectorSearchScore" } } }
+])
+// Bolt scores 1.0 and Washer scores 0.8.
+```
+
+Each search reads the collection in one InnoDB snapshot. A fresh query sees
+committed SQL and MongoDB writes without waiting for an index refresh. The
+definition stores only the field path, dimensions and metric. Each query
+scans the collection, so cost grows with collection size and vector length.
+Approximate search and filters are unsupported. See the
+[supported inputs, limits and test instructions](chimera/README.md#exact-vector-search).
 
 ### Change streams
 

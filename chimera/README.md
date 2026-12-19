@@ -68,6 +68,55 @@ the same oplog table, which is the return on having put it behind triggers.
 
 ---
 
+## Exact vector search
+
+See the [shell example](../README.md#exact-vector-search). Use an existing
+InnoDB collection with a single `VARBINARY` primary key named `_id`. Creating or
+dropping a search definition requires `ALTER` and `INDEX`. Queries require
+`SELECT`, including when fetching another batch from a cursor.
+
+- `createSearchIndexes` accepts one definition with one vector field per call.
+  Use a name of 1–128 UTF-8 bytes or omit it for `default`. Repeating the same
+  definition returns the same ID. To change it, first run
+  `db.runCommand({dropSearchIndex: "parts", name: "parts_cosine"})`.
+  Definitions live in `chimera_meta.vector_indexes`, separate from `listIndexes`.
+  Collection and database drops through the MongoDB protocol remove them.
+  Before a raw SQL table rename or drop, remove its definitions explicitly.
+  Coordinate DDL with definition changes to avoid reusing stale metadata.
+- Put `$vectorSearch` first. Specify `index`, the matching `path`, `exact: true`,
+  a positive integer `limit` and a numeric `queryVector` of 1–4096 dimensions.
+  Dotted paths work. An unknown index returns no hits. A mismatched path or
+  dimension, a filter or `numCandidates` raises an error. Use an immediately
+  following `$project` to expose `{ $meta: "vectorSearchScore" }` in a top-level
+  field. Otherwise results contain the original documents.
+- Components must convert to finite float32 values. Scoring accumulates in
+  double precision. Invalid stored vectors are skipped. Cosine requires
+  nonzero length and scores `(1 + cosine) / 2`. Euclidean scores
+  `1 / (1 + squared distance)`. Dot product scores `max(0, (1 + dot) / 2)`.
+  Normalize dot-product inputs to keep scores in the range 0–1. Ties use
+  ascending encoded `_id` bytes, including at the limit.
+- A scan reads pages of 64 documents in a repeatable-read snapshot. The heap
+  holds at most `limit` matching documents. Large limits can still require
+  substantial memory. An existing SQL transaction must use repeatable read.
+
+Run the following against an isolated development server started with
+`--no-auth`. Use the Python environment from [tests/auth/requirements.txt](tests/auth/requirements.txt)
+and repeat for both server versions.
+
+```sh
+./chimera/scripts/test-vector-search.sh --server 10.11
+./chimera/scripts/test-vector-search.sh --server 11.8 --benchmark
+```
+
+The tests compare the top 1, 10 and 115 hits against a seeded exhaustive
+calculation, with an absolute score tolerance of `1e-6`. Add
+`--reference 'mongodb://127.0.0.1:27017/?directConnection=true'` for an
+optional [MongoDB deployment with mongot](https://www.mongodb.com/docs/search/self-managed/current/).
+The script creates and drops a temporary database on each target. It checks
+the same rankings and invalid requests after the reference index catches up.
+Error codes can differ. The benchmark reports median end-to-end latency for
+seven warm queries and sampled peak RSS of the entire MariaDB process.
+
 ## Loading the Mongo head
 
 `run-server.sh` does this automatically once `build-plugin.sh --server <v>` has installed

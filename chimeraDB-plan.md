@@ -746,9 +746,10 @@ Tracked independently of this order:
   automation [#4](https://github.com/mieweb/chimeraDB/issues/4). See the
   [release plan](release-plan.md#tickets--three-m8-items-that-are-their-own-projects).
 - **Vector search [#2](https://github.com/mieweb/chimeraDB/issues/2)** (decided 2026-12-19,
-  unscheduled). Start with exact search in the ChimeraDB plugin on both MariaDB LTS
-  versions. See [T1 in the release plan](release-plan.md#t1--exact-vector-search) for
-  the consistency model and acceptance criteria.
+  [PR #18](https://github.com/mieweb/chimeraDB/pull/18)). Start with exact search
+  in the ChimeraDB plugin on both MariaDB LTS versions. See
+  [T1 in the release plan](release-plan.md#t1--exact-vector-search) for the
+  consistency model and acceptance criteria.
 
 ---
 
