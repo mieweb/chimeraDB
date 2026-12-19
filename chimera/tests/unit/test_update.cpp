@@ -58,11 +58,13 @@ TEST_CASE("$addToSet skips values already present, comparing numbers numerically
         R"({ "t" : [ { "$numberInt" : "1" } ] })");
 }
 
-TEST_CASE("$pull removes every equal element; $pop takes an end") {
+TEST_CASE("$pull removes every equal element and $pop takes an end") {
   CHECK(updated(R"({"t": ["a", "b", "a"]})", R"({"$pull": {"t": "a"}})") == R"({ "t" : [ "b" ] })");
   CHECK(updated(R"({"t": ["a", "b"]})", R"({"$pop": {"t": 1}})") == R"({ "t" : [ "a" ] })");
   CHECK(updated(R"({"t": ["a", "b"]})", R"({"$pop": {"t": -1}})") == R"({ "t" : [ "b" ] })");
-  CHECK(updated(R"({"t": []})", R"({"$pop": {"t": 1}})") == R"({ "t" : [  ] })");
+  // libbson versions differ in how much whitespace they put inside [].
+  CHECK(updated(R"({"t": []})", R"({"$pop": {"t": 1}})") ==
+        to_extjson(from_extjson(R"({"t":[]})").get()));
 }
 
 TEST_CASE("a replacement document replaces everything but keeps _id") {
