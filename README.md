@@ -18,7 +18,16 @@ itself.
 
 ## Installation
 
-**Docker on Apple Silicon or Intel.** Pull the MariaDB series you want. Docker
+| Jump to install | Use it for | Where it's maintained |
+|---|---|---|
+| [Docker and Compose](#docker-and-compose) | Containers on Apple Silicon (ARM64) or Intel/AMD (AMD64) | [Image recipe](chimera/packaging/docker/runtime.Dockerfile) · [GHCR images](https://github.com/orgs/mieweb/packages/container/package/chimeradb) |
+| [Homebrew](#homebrew-on-macos) | A native macOS service | [Formula template](chimera/packaging/homebrew/formula.rb.in) · [Homebrew tap](https://github.com/mieweb/homebrew-chimeradb) |
+| [Debian APT](#debian-apt) | Signed packages for Debian 12 or 13 on AMD64 | [APT tooling](chimera/packaging/apt/) · [Archive branch](https://github.com/mieweb/chimeraDB/tree/apt-repository/apt) |
+| [Build from source](#building-from-source) | Developing the plugin against MariaDB 10.11 or 11.8 | [Source and build scripts](chimera/) · [Release archives](https://github.com/mieweb/chimeraDB/releases) |
+
+### Docker and Compose
+
+Pull the MariaDB series you want. Docker
 selects `linux/arm64` or `linux/amd64` automatically for either tag.
 
 ```sh
@@ -31,7 +40,9 @@ before pulling. Keep the same series when restarting an existing volume. The Com
 guide shows how to set both initial passwords, start the database, and keep
 its data in a named volume. [Run ChimeraDB with Docker](chimera/packaging/docker/README.md)
 
-**Homebrew on macOS.** Install from the public tap. The default formula builds
+### Homebrew on macOS
+
+Install from the public tap. The default formula builds
 against MariaDB 11.8. Start by adding the tap.
 
 ```sh
@@ -55,20 +66,20 @@ brew install mieweb/chimeradb/chimeradb
 For MariaDB 10.11, install `mieweb/chimeradb/chimeradb@10.11`.
 [Formula trust, service startup and verification](chimera/packaging/homebrew/README.md#install-and-start)
 
-**Native Debian.** ChimeraDB `0.1.0-4` is available through signed APT packages for **amd64**
+### Debian APT
+
+ChimeraDB `0.1.0-4` is available through signed APT packages for **amd64**
 on Debian 12 (MariaDB 10.11) and Debian 13 (MariaDB 11.8). The install guide
 includes migration from the unsigned `0.1.0-3` test feed. The archive's
 primary signing-key fingerprint is `9F46AA0F96F7CBFFAFAF1D84699C8580E4127399`.
 [Install or upgrade on Debian](chimera/packaging/apt/README.md#install-or-upgrade)
 · [Release and archive-key fingerprint](https://github.com/mieweb/chimeraDB/releases/tag/v0.1.0)
 
-For local builds, use the corresponding recipe below.
+### Local package builds
 
-| Route | Build and installation instructions |
-|---|---|
-| Docker on Mac / Intel Proxmox LXC | [Image, Compose and persistent-volume smoke test](chimera/packaging/docker/README.md) |
-| Homebrew | [Formula generation, service and source-build validation](chimera/packaging/homebrew/README.md) |
-| Debian 12 / 13 Intel | [Local `.deb` build, install and removal checks](chimera/packaging/deb/README.md) |
+For local builds, see the [Docker image recipe](chimera/packaging/docker/README.md#build-test-and-run-on-a-mac),
+[Homebrew build checks](chimera/packaging/homebrew/README.md#development-validation-without-installing-another-server),
+or [local Debian package instructions](chimera/packaging/deb/README.md).
 
 Native packages must match the Debian release: Debian 12 supports MariaDB 10.11
 and 11.8; Debian 13 supports 11.8. Both MariaDB series run in Debian 12 Docker
@@ -79,6 +90,8 @@ Existing source builds remain the verified development path; see
 [release plan](release-plan.md#delivery-priorities--amended-2026-10-04) distinguishes
 implemented recipes from tested and published artifacts. Fedora/RHEL and Ubuntu
 packages are outside the initial delivery scope.
+
+### Connect after installation
 
 The Mongo listener requires **SCRAM-SHA-256 authentication**. Native installs bind it
 to loopback; the Docker Compose recipe publishes both protocols on host loopback.
@@ -383,10 +396,16 @@ it has fallen behind; a client that genuinely has is told so by name, with
 
 ## Building from source
 
-Everything is scripted (the scripts are the documentation of record):
+Clone ChimeraDB, then prepare the matching MariaDB source tree and build directory
+as described in the [base-server build notes](build-plan.md).
 
 ```sh
-git clone https://github.com/mieweb/chimeradb && cd chimeradb
+git clone https://github.com/mieweb/chimeraDB && cd chimeraDB
+```
+
+Once the base server is built, run the plugin scripts from the repository root.
+
+```sh
 ./chimera/scripts/build-plugin.sh --server 11.8    # or --server 10.11
 ./chimera/scripts/run-server.sh   --server 11.8
 ./chimera/scripts/test.sh         --server 11.8    # unit + differential + e2e
