@@ -621,44 +621,44 @@ succeeded. Release publishing is tracked under M9.6.3.
 
 # Tickets — three M8 items that are their own projects
 
-These are spun out of [chimeraDB-plan.md § Milestone 8](chimeraDB-plan.md#milestone-8--hardening-backlog-explicitly-out-of-scope-for-v1--do-not-start-without-discussion).
-Each is filed as a GitHub issue. None is scheduled; each needs its own decision before it
-starts, and the decision — not the implementation — is what the issue leads with.
+These three projects come from [the Milestone 8 roadmap](chimeraDB-plan.md#milestone-8--post-v1-roadmap-ordered-2026-08-10-v1-ships-without-any-of-it).
+All three are unscheduled. The initial scope for vector search is settled. T2 and T3
+remain open for discussion.
 
 ---
 
-### T1 — Vector search (plugin-side MHNSW) · [#2](https://github.com/mieweb/chimeraDB/issues/2)
+### T1 — Exact vector search
 
-**Summary.** `$vectorSearch`-shaped stage plus `createIndexes {type:"vectorSearch"}`, backed
-by a per-index sibling InnoDB graph table maintained by the translator through the SQL-service
-choke point, in the same transaction as wire writes. Raw-SQL writes reconciled asynchronously
-by tailing the M5 oplog. No server `VECTOR` type, parser, or optimizer support required, so
-10.11 works identically to 11.8.
+**Decision, 2026-12-19.** Keep [#2](https://github.com/mieweb/chimeraDB/issues/2) in the
+ChimeraDB plugin as a post-v1 feature. Start with exact nearest-neighbor search on MariaDB
+10.11 and 11.8. The first implementation can share the existing collection permissions and
+read directly from the documents on both versions.
 
-**Why it is not in the release.** It is plausibly larger than M1–M7 combined — a graph index,
-its transactional maintenance, an async reconciler, and a query surface — and it is the only
-part of the system with **nothing to diff against**, because community mongod has no
-`$vectorSearch`. Golden files would be the weakest evidence in the project, in its most
-intricate component. M6 demonstrated what golden-ish testing misses.
+**Query and consistency model.** Support [`$vectorSearch`](https://www.mongodb.com/docs/vector-search/query/aggregation-stages/vector-search-stage/)
+as the first aggregation stage with `exact: true`. Score every eligible vector in one
+consistent collection snapshot and retain the best `limit` matches. A search sees SQL
+and wire writes under the same visibility rules as a normal collection read. There is
+no separate index to catch up after a commit. Work grows with the number of eligible
+vectors and their dimensions, so stream the scan to bound memory.
 
-**Decisions needed before any code:**
-1. Is this v1.x of ChimeraDB, or a separate project that depends on it? It has its own
-   testing story, its own performance characteristics, and its own audience.
-2. **11.8 has a native `VECTOR` type. Do we use it when present?** Using it violates rule 4's
-   "identical on both versions"; ignoring it means deliberately shipping a slower path on the
-   newer LTS. The current backlog line assumes the second without arguing for it.
-3. What is the correctness bar with nothing to diff against? Recall parity against a
-   reference implementation? A brute-force exact search as the referee for small datasets —
-   which is cheap and would be genuinely convincing?
+Use [`createSearchIndexes`](https://www.mongodb.com/docs/manual/reference/command/createsearchindexes/)
+with `type: "vectorSearch"` for named search definitions. The definition records the
+path, dimensions and similarity metric. Reject unsupported modes and filters explicitly.
 
-**Notes.** Porting the neighbor-selection heuristic from
-[mariadb-server/sql/vector_mhnsw.cc](mariadb-server/sql/vector_mhnsw.cc) is license-compatible
-(GPLv2 → GPLv2; ground rule 1 quarantines `mongodb/` only, not MariaDB). Known costs to size
-up front: SQL round-trips on cold search (a plugin-side graph cache mitigates) and serialized
-inserts at the entry-point row.
+**Acceptance on both LTS versions**
 
-**Definition of done.** A stage that answers correctly on both LTS versions, a stated recall
-target with evidence, and a documented consistency model for raw-SQL writes.
+- Compare ranked IDs and scores with an independent exhaustive calculation on seeded
+  data. Require 100% recall at k, account for ties at the cutoff and document the score
+  tolerance. Test invalid inputs and empty results. Verify inserts, updates and deletes
+  through both interfaces, including SQL commit and rollback.
+- Check command validation, errors and score projection against a separate
+  [MongoDB Community 8.2+ deployment with `mongot`](https://www.mongodb.com/docs/search/self-managed/current/)
+  after its search index catches up. Keep the existing plain `mongod` reference for
+  the rest of the suite.
+- Record latency and peak memory by collection size and vector dimension. Revisit
+  [native indexing on 11.8](https://mariadb.com/docs/server/reference/sql-structure/vectors/vector-overview)
+  or a plugin-side MHNSW graph only if measured workloads need acceleration. Keep
+  exact search available as the reference for any future approximate mode.
 
 ---
 
